@@ -1,0 +1,266 @@
+/*
+ * This app only: patterns that exist in this app alone. Shared components live in
+ * components.css, colours in theme.css. See docs/design-language.md.
+ */
+
+/* ---------- Text and small helpers ---------- */
+/* The content gets the focus after a change of page (like after a page load): no ring around all of it */
+main#content:focus { outline: none; }
+.spacer { flex: 1; }
+a.button { display: inline-flex; }
+.badge svg { width: 0.875rem; height: 0.875rem; }
+.field > .hint { font-weight: 400; }
+.card > .hint { margin: var(--space-2) 0 0; }
+.back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); color: var(--muted); text-decoration: none; }
+.back svg { width: 1.125rem; height: 1.125rem; }
+
+/* ---------- Signed out ---------- */
+.card.login { width: 100%; max-width: 24rem; display: grid; gap: var(--space-4); box-shadow: var(--float); }
+.card.login h1 { margin: 0; }
+.card.login .brand { color: var(--accent-fill); }
+.card.login .button { width: 100%; justify-content: center; }
+/* "or" between the password form and the provider's button */
+.divider { margin: 0; text-align: center; color: var(--muted); font-size: var(--text-sm); }
+
+/* ---------- Training ---------- */
+/* Full width on a phone, half of a wide window: two rows of two tiles */
+.tile.broad { grid-column: 1 / -1; min-height: 0; }
+@media (min-width: 52.5rem) { .tile.broad { grid-column: auto; } }
+.with-sport { display: flex; align-items: center; gap: var(--space-3); }
+.fig.second { font-size: 1.75rem; }
+.fig.second small { margin-left: 0.5em; }
+.tile .columns { margin-top: auto; }
+.columns .stack { border-bottom-color: var(--hair); }
+/* A sentence at the end of a pane, or instead of its content */
+.pane .foot { color: var(--muted); font-size: var(--text-sm); }
+dl.stats { margin-top: 0; }
+.stat dd { margin: 0; }
+/* The shared label is a heading above rows; inside a reading it is a plain word */
+.stat .label { display: block; margin: 0; font-size: var(--text-sm); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.spans { margin-bottom: var(--space-4); }
+@media (max-width: 23rem) { .columns .rest { display: none; } }
+.page-head.with-mark { display: flex; align-items: center; gap: var(--space-3); }
+.page-head.with-mark > div { min-width: 0; }
+.page-head.with-mark p { margin: 0; }
+.kicker { margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+/* When Garmin was last asked, and the button to ask again */
+.sync { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); font-size: var(--text-sm); color: var(--muted); }
+.sync p { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+.sync svg { flex: none; width: 1rem; height: 1rem; }
+.connect { display: grid; gap: var(--space-3); max-width: 40rem; }
+.connect > * { margin: 0; }
+/* Time in heart rate zones: one hue from light to dark, the times in the list below */
+.zones { display: flex; gap: 2px; height: 1.75rem; }
+.zones i { flex: var(--v) 0 0; min-width: 0.25rem; border-radius: 4px; background: color-mix(in srgb, var(--accent-fill) var(--tone), var(--surface)); }
+.zone-list .key { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 2px; background: color-mix(in srgb, var(--accent-fill) var(--tone), var(--surface)); }
+
+/* ---------- Looking back ---------- */
+/* Filled is what was done, dashed what was planned: the same in lines, in columns and in the legend */
+.reach { position: relative; display: block; height: 0.875rem; }
+.reach.planned::before { content: ""; position: absolute; inset: 0 auto 0 0; box-sizing: border-box; width: var(--planned); border: 1.5px dashed var(--border-strong); border-radius: 4px; }
+.reach > i { position: absolute; inset: 0.25rem auto 0.25rem 0; width: var(--done); border-radius: 0 4px 4px 0; background: var(--c, var(--accent-fill)); }
+.reach > i.other { background: repeating-linear-gradient(135deg, var(--border-strong) 0 1.5px, transparent 1.5px 4px); }
+.feature .reach.planned::before { border-color: var(--feature-muted); }
+.feature .reach > i { background: var(--feature-fill); }
+.columns .stack { position: relative; }
+.columns .stack > i.target { position: absolute; inset: auto 0 0; box-sizing: border-box; background: none; border: 1.5px dashed var(--border-strong); border-bottom: 0; border-radius: 4px 4px 0 0; }
+.columns .stack > i.target ~ i { width: calc(100% - 8px); margin-inline: 4px; }
+.notice p { margin: 0; }
+.notice p + p { margin-top: var(--space-2); }
+.legend i.done { background: var(--muted); }
+.stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stats.three .label { font-size: var(--text-xs); }
+.stat .value small { font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 400; color: var(--muted); }
+.stat .sub { color: var(--muted); font-size: var(--text-xs); }
+.versus > li { display: grid; grid-template-columns: auto minmax(min-content, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-2) 0; border: 0; }
+.versus .title { font-weight: 600; }
+.versus .tail { text-align: right; color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.versus .series-mark { grid-row: span 2; }
+.versus .reach { grid-column: 2 / -1; }
+.shares { display: grid; gap: var(--space-2); }
+.shares > div { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: center; font-size: var(--text-sm); color: var(--muted); }
+.shares .zones { height: 1.25rem; }
+.zone-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.zone-table th, .zone-table td { padding: var(--space-1) 0; border: 0; text-align: left; font-weight: 400; }
+.zone-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.zone-table thead th { color: var(--muted); font-size: var(--text-xs); }
+.zone-table .key { display: inline-block; width: 0.625rem; height: 0.625rem; margin-right: var(--space-2); border-radius: 2px; background: color-mix(in srgb, var(--accent-fill) var(--tone), var(--surface)); }
+/* The ways on from the plan, at its end */
+.group.more { margin-top: var(--space-4); }
+
+/* ---------- The plan ---------- */
+/* The goal: the one dark card. A name, a date and the days until then */
+.card.goal { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-3); margin-bottom: var(--space-3); padding: var(--space-4); }
+.goal > * { margin: 0; }
+.goal p, .goal h2 { margin: 0; }
+.goal h2, .goal-none h2 { font-size: 1.5rem; font-weight: 450; line-height: 1.15; letter-spacing: -0.03em; overflow-wrap: anywhere; hyphens: auto; }
+.goal .kicker, .goal .when, .goal .phase, .countdown span { color: var(--feature-muted); font-size: var(--text-sm); }
+.goal h2 { margin-block: var(--space-1); }
+.countdown { text-align: right; line-height: 1; }
+.countdown b { display: block; font-size: 3rem; font-weight: 450; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.goal .phase { grid-column: 1 / -1; display: grid; gap: var(--space-2); }
+.goal .segments > i.on { background: var(--feature-fill); }
+.goal > .cover { position: absolute; inset: 0; border-radius: inherit; }
+.goal > .cover:focus-visible { outline-offset: -4px; }
+.goal-none { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
+.goal-none > * { margin: 0; }
+.plan-head { display: flex; align-items: end; justify-content: space-between; gap: var(--space-3); }
+.plan-head p { margin: 0; }
+.plan-head .button-row { flex: none; flex-wrap: nowrap; margin-top: 0; }
+.plan-week { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+.plan-week > * { margin: 0; }
+.plan-week .button-row.between { justify-content: space-between; }
+/* A session is a link as high as a finger needs it */
+.weekstrip a.entry, .weekstrip p.entry { min-height: var(--tap); align-items: center; color: inherit; text-decoration: none; }
+.weekstrip .entry .series-mark { width: 1.75rem; height: 1.75rem; }
+.weekstrip .entry > svg { flex: none; width: 1.125rem; height: 1.125rem; }
+.weekstrip .entry .what { flex: 1; min-width: 0; }
+.weekstrip .entry .name { font-weight: 500; }
+.weekstrip .entry .how { color: var(--muted); }
+.weekstrip .entry.done > svg { color: var(--ok-text); }
+.weekstrip .entry.skipped .name { text-decoration: line-through; }
+.weekstrip .entry .word { flex: none; color: var(--muted); }
+.weekstrip .entry.race { font-weight: 600; }
+.weekstrip.stacked > li > h3 { top: 0; flex-direction: row; align-items: center; gap: var(--space-1); min-height: calc(var(--tap) + 2 * var(--space-1)); }
+.weekstrip.stacked > li { gap: 0; padding-block: var(--space-1); align-content: center; }
+.season { margin-bottom: var(--space-4); }
+.season .row { color: inherit; text-decoration: none; }
+.group a.row { text-decoration: none; }
+@media (min-width: 52.5rem) {
+  .weekstrip.stacked > li { align-content: start; padding-block: var(--space-2); }
+  .weekstrip.stacked > li > h3 { min-height: 0; justify-content: space-between; }
+  .weekstrip .entry { flex-wrap: wrap; padding-block: var(--space-1); }
+  .weekstrip a.entry { align-items: flex-start; }
+  .weekstrip .entry .what { flex-basis: 100%; order: 1; }
+  .weekstrip .entry .word { margin-left: auto; font-size: var(--text-xs); }
+  .weekstrip .entry > svg { margin-left: auto; }
+  .weekstrip .entry .name, .weekstrip .entry .how { display: block; }
+}
+/* One session: what to do with it, and its stretches */
+.session-actions { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+.session-actions .move { display: grid; gap: var(--space-2); }
+.steps-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.steps-list p { margin: 0; }
+.steps-list > li { display: grid; gap: var(--space-3); }
+.steps-list > .repeated { padding: var(--space-3); border-radius: var(--radius-m); background: var(--wash-1); }
+.steps-list .times { font-weight: 600; }
+.steps-list .tail { float: right; font-variant-numeric: tabular-nums; }
+.why > li { padding: var(--space-3) 0; }
+.why p { margin: 0 0 var(--space-1); }
+.why a { overflow-wrap: anywhere; }
+/* The form for goal and training */
+fieldset.card.plain { min-width: 0; margin: 0; padding: var(--space-4); }
+@media (max-width: 22rem) { .plain .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+.grid-2.bottom > .field { align-content: end; }
+.means > li { display: grid; gap: var(--space-2); padding-block: var(--space-1); }
+.means-head { display: flex; align-items: center; justify-content: space-between; min-height: var(--tap); }
+.means details { margin: 0 0 var(--space-3) 2rem; }
+.means summary { color: var(--muted); font-size: var(--text-sm); font-weight: 400; }
+.means details > .form { margin-top: var(--space-2); }
+.lately { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0; }
+.steps-done { margin-top: var(--space-3); }
+
+/* ---------- Setting up the plan ---------- */
+.known > summary { color: var(--muted); font-size: var(--text-sm); font-weight: 400; }
+.chips.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); max-width: 26rem; }
+.chips.week .chip { justify-content: center; padding: 0; }
+
+/* ---------- Recovery ---------- */
+.readiness { margin-bottom: var(--space-3); }
+.readiness p { margin: 0; }
+.readiness .grade { margin-block: var(--space-2) var(--space-1); }
+.suggestion { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-m); background: var(--wash-1); }
+.tile .spark, .tile .level { margin-top: auto; }
+
+/* ---------- The training DNA ---------- */
+/* Two strands, a rung for every day. The drawing gives the length, the weeks beside it share it */
+.dna { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); }
+.dna.across { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.dna > p { margin: 0; }
+.dna > ol { contain: size; display: grid; grid-template-rows: repeat(var(--days), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.dna.across > ol { contain: none; grid-template: auto / repeat(var(--days), minmax(0, 1fr)); }
+.dna li { display: grid; align-content: center; gap: 2px; min-width: 0; padding-left: var(--space-3); border-left: 2px solid var(--hair); font-size: var(--text-sm); }
+.dna.across li { align-content: start; padding: var(--space-2) var(--space-1) 0 0; border: 0; border-top: 2px solid var(--hair); margin-right: 3px; }
+.dna:not(.across) li + li { margin-bottom: 3px; }
+/* Beside the strands a week has little height: its number stands before the sums */
+.dna:not(.across) li { grid-template-columns: 2.75rem minmax(0, 1fr); align-items: baseline; }
+.dna li.now { border-color: var(--accent-fill); align-content: start; }
+/* The first days of a week leave no room for words: they reach back into the week before, which has some */
+.dna.across li.tight { justify-items: end; padding-right: 0; text-align: right; white-space: nowrap; }
+.dna li .name { color: var(--muted); font-size: var(--text-xs); }
+.dna li .name b { font-weight: 500; }
+.dna li.now .name b { color: var(--text); font-weight: 600; }
+.dna .sums { display: grid; gap: 1px; }
+.dna.across .sums { justify-items: inherit; }
+.dna .sums b { font-size: 1.0625rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dna small { color: var(--muted); font-size: var(--text-xs); }
+.helix { border-radius: var(--radius-s); cursor: pointer; touch-action: pan-y; }
+.helix svg { display: block; max-width: 100%; }
+.dna.across svg { width: 100%; height: auto; }
+.helix .picked { fill: var(--wash-2); }
+.helix .rung path { stroke: var(--border-strong); stroke-width: 1; stroke-linecap: round; opacity: 0.45; }
+.helix .strand { fill: none; stroke: color-mix(in srgb, var(--muted) var(--near), var(--surface)); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.helix circle { stroke: var(--surface); stroke-width: 1.5; }
+.helix .load { fill: var(--c); }
+.helix .recovery { fill: var(--text); }
+.helix .rest, .helix .recovery.low { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
+.helix .rest { stroke: var(--border-strong); }
+.helix .ground { fill: var(--surface); }
+.helix .hatch { fill: var(--border-strong); }
+/* The chosen day stays in sight while the strands scroll */
+.dna-day { position: sticky; z-index: 2; bottom: calc(5.125rem + env(safe-area-inset-bottom) * 0.6); display: grid; gap: var(--space-1); margin-bottom: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-3); }
+.dna-day .button-row { justify-content: space-between; align-items: center; flex-wrap: nowrap; margin: 0; }
+.dna-day h2 { margin: 0; font-size: 1rem; font-weight: 600; text-align: center; }
+.dna-day dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.dna-day dt { color: var(--muted); font-size: var(--text-xs); }
+.dna-day dd { margin: 0; font-size: var(--text-xs); color: var(--muted); }
+.dna-day dd b { display: block; color: var(--text); font-size: 1.0625rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dna-key { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
+.dna-key > * { margin: 0; }
+.dna-key h2 { font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
+.dna-key > ul:first-of-type { display: grid; gap: var(--space-2); padding: 0; list-style: none; }
+.dna-key > ul:first-of-type > li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: var(--space-2); }
+.dna-key .bead, .dna-key .bar { justify-self: center; width: 0.875rem; height: 0.875rem; margin-top: 0.25rem; box-sizing: border-box; border-radius: 50%; background: var(--series-2); }
+.dna-key .bead.ink { background: var(--text); }
+.dna-key .bead.hollow { background: none; border: 2px solid var(--text); }
+.dna-key .bar { width: 1.125rem; height: 0.375rem; margin-top: 0.5rem; border-radius: 3px; background: var(--border-strong); opacity: 0.6; }
+/* The narrowest phones: the number alone, the sentence above says what it is */
+@media (max-width: 22rem) {
+  .dna:not(.across) .sums b + small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (min-width: 52.5rem) {
+  .dna-key > ul:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); }
+  .dna-day { bottom: var(--space-3); padding-inline: var(--space-4); }
+}
+
+/* ---------- Profile ---------- */
+/* The key ends soon */
+.soon { color: var(--warn-text); font-weight: 600; }
+
+/* ---------- The frame for accounts and administration ---------- */
+.mt-1 { margin-top: var(--space-4); }
+.version { margin-top: var(--space-6); font-size: var(--text-sm); }
+.button-row { margin-top: var(--space-4); }
+.dialog .button-row { margin-top: 0; }
+.row .meta { overflow: hidden; text-overflow: ellipsis; }
+/* Operator links (imprint, privacy, terms) */
+.legal-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+.legal-links a { color: var(--muted); min-height: var(--tap); display: inline-flex; align-items: center; }
+/* Collapsible card: the heading is the toggle */
+details:is(.card, .numbers, .known) > summary { list-style: none; }
+details:is(.card, .numbers, .known) > summary::-webkit-details-marker { display: none; }
+details:is(.card, .numbers, .known) > summary::before { content: "▸"; color: var(--muted); }
+details:is(.card, .numbers, .known)[open] > summary::before { transform: rotate(90deg); }
+h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
+/* Security log: failed attempts and blocks get a mark at the start; the text itself says what happened */
+.security-log .row.warn { box-shadow: inset 3px 0 0 var(--warn-text); padding-left: var(--space-3); }
+/* Toast with an action: inside the toast's pill, no pill of its own */
+.toast .toast-actions { display: inline-flex; gap: var(--space-1); margin-left: var(--space-2); padding: 0; background: none; box-shadow: none; animation: none; pointer-events: auto; }
+.toast .toast-actions .button { min-height: var(--tap); background: none; color: inherit; border-color: currentColor; }
+.toast .toast-actions .button:focus-visible { outline-color: var(--bg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sync .working svg { animation: turn 1.6s linear infinite; }
+  details:is(.card, .numbers, .known) > summary::before { transition: transform var(--dur-1) var(--ease); }
+}
+@keyframes turn { to { transform: rotate(360deg); } }
