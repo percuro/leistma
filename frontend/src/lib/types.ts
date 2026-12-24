@@ -371,3 +371,206 @@ export interface Overview {
   date: string;
   to_review: number;
 }
+
+// ---------- Contracts and looking ahead ----------
+
+export type Every = 1 | 2 | 3 | 6 | 12;
+export type Reserve = 'account' | 'elsewhere' | 'none';
+export type NoticeUnit = 'weeks' | 'months';
+
+export interface Payment {
+  booking_id: number;
+  day: string;
+  amount_cents: number;
+}
+
+export interface Contract {
+  id: number;
+  account_id: number;
+  name: string;
+  /** What the next payment will probably be; negative: goes off the account */
+  amount_cents: number;
+  monthly_cents: number;
+  every_months: Every;
+  /** The day agreed for the next payment, and the day it will be booked; null: nothing is expected any more */
+  due_on: string;
+  next_on: string | null;
+  category: string | null;
+  /** By a person; else it follows the last payment */
+  category_chosen: boolean;
+  kind: CategoryKind;
+  is_payday: boolean;
+  is_joint: boolean;
+  reserve: Reserve;
+  set_aside_cents: number;
+  term_ends_on: string | null;
+  notice_count: number | null;
+  notice_unit: NoticeUnit;
+  renews_months: number;
+  /** The last day to cancel; `otherwise`: how long it runs without a word, null: from ends_on it can be cancelled any time */
+  notice: { by: string; ends_on: string; otherwise: string | null; soon: boolean } | null;
+  /** Cancelled to this day */
+  ends_on: string | null;
+  note: string;
+  /** rests: the last payments did not come; ended: cancelled, and the day has passed */
+  state: 'runs' | 'rests' | 'ended';
+  new_price: { on: string; before_cents: number; after_cents: number } | null;
+  paid_after_end: Payment | null;
+  /** The newest first */
+  payments: Payment[];
+}
+
+/** What a form about a contract sends; null for the category, the payday and the household: leistma decides */
+export interface ContractValues {
+  account_id: number;
+  name: string;
+  amount_cents: number;
+  every_months: Every;
+  due_on: string;
+  category: string | null;
+  is_payday: boolean | null;
+  is_joint: boolean | null;
+  reserve: Reserve;
+  term_ends_on: string | null;
+  notice_count: number | null;
+  notice_unit: NoticeUnit;
+  renews_months: number;
+  ends_on: string | null;
+  note: string;
+}
+
+/** Regular payments nobody has called a contract yet */
+export interface Suggestion {
+  booking_id: number;
+  account_id: number;
+  name: string;
+  amount_cents: number;
+  every_months: Every;
+  next_on: string;
+  category: string | null;
+  payments: Payment[];
+  /** The contract that would get these payments, instead of a new one */
+  resembles: number | null;
+}
+
+export interface Contracts {
+  contracts: Contract[];
+  suggestions: Suggestion[];
+  monthly_costs_cents: number;
+  monthly_income_cents: number;
+  monthly_saving_cents: number;
+}
+
+export interface CurvePoint {
+  day: string;
+  amount_cents: number;
+  /** False: expected */
+  known: boolean;
+}
+
+export interface Coming {
+  contract_id: number;
+  account_id: number;
+  name: string;
+  day: string;
+  amount_cents: number;
+  category: string | null;
+}
+
+export interface Notice {
+  kind: 'cancel' | 'paid_after_end';
+  contract_id: number;
+  name: string;
+  day: string;
+  ends_on: string;
+  otherwise: string | null;
+}
+
+export interface OutlookSettings {
+  everyday_accounts: number[];
+  emergency_accounts: number[];
+  buffer_cents: number;
+  emergency_months: number;
+}
+
+export interface Outlook {
+  today: string;
+  /** The next income, or the first day of the next month if none is expected */
+  until: string;
+  until_payday: boolean;
+  days: number;
+  accounts: { account_id: number; amount_cents: number | null; known_on: string | null }[];
+  known_on: string | null;
+  /** The signed lines add up to free_cents; null: no balance is known */
+  free: {
+    free_cents: number;
+    per_day_cents: number;
+    on_accounts_cents: number;
+    since_contracts_cents: number;
+    since_spending_cents: number;
+    due_cents: number;
+    income_cents: number;
+    reserve_cents: number;
+    buffer_cents: number;
+  } | null;
+  /** Usually spent in a day besides contracts */
+  daily_cents: number | null;
+  curve: CurvePoint[];
+  low: CurvePoint | null;
+  coming: Coming[];
+  emergency: {
+    accounts: number[];
+    unknown: number[];
+    amount_cents: number | null;
+    reserved_cents: number;
+    /** Costs of a month; null: nothing to go by */
+    need_cents: number | null;
+    target_months: number;
+  };
+  notices: Notice[];
+  contracts: number;
+  suggestions: number;
+  settings: OutlookSettings;
+}
+
+export type SplitMethod = 'income' | 'equal' | 'fixed';
+
+export interface Share {
+  user_id: number;
+  name: string;
+  takes_part: boolean;
+  /** What the method needs of this person is there */
+  complete: boolean;
+  share_cents: number | null;
+  percent: number | null;
+  /** Joint costs that go off this person's own account */
+  pays_cents: number;
+  /** Still to be put into the shared purse; negative: gets something back */
+  rest_cents: number | null;
+}
+
+export interface Split {
+  method: SplitMethod;
+  costs: { contract_id: number; name: string; monthly_cents: number; paid_by: number | null }[];
+  costs_cents: number;
+  extra_cents: number;
+  shares: Share[];
+  /** With fixed amounts: what they lack (negative) or leave over */
+  left_cents: number | null;
+  my_income_cents: number | null;
+  my_fixed_cents: number | null;
+  income_hint_cents: number | null;
+}
+
+export interface MonthGlance {
+  month: string;
+  /** Months whose bookings are here, the newest first */
+  months: string[];
+  /** The day until which the running month is known */
+  known_on: string | null;
+  spent: { category: string | null; amount_cents: number; usual_cents: number | null }[];
+  spent_cents: number;
+  usual_cents: number | null;
+  income_cents: number;
+  saved_cents: number;
+}

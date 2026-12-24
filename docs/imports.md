@@ -60,4 +60,5 @@ Everything runs on your own server. No booking leaves it, and there is no langua
 - A shared account learns only from shared accounts, never from private ones.
 - A payment to a private account of somebody in the household is recognised as a transfer. Whoever sees the booking learns that the IBAN belongs to the household, not whose it is.
 - An IBAN someone else in the household uses for a private account can be entered a second time; leistma does not say so, because the message would give it away.
+- A contract marked as joint shows its name and its monthly amount to the household, also if it is paid from a private account; see [Who bears what](planning.md#who-bears-what).
 - Whoever has access to the server can read the database and its backups.

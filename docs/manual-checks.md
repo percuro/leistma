@@ -13,10 +13,16 @@ The automated tests (see [Development](development.md)) run in Chromium and in W
 
 1. **Switch on:** Profile → Notifications → On this device, allow, then "Send a test". The message arrives with the app closed.
 
+## Today
+
+1. **Free until payday** agrees with the banking app: the balance to the cent, and nothing in the list that has already been charged.
+2. **The curve:** a finger moved along it reads off each day; the page does not scroll sideways, and up and down it still does.
+
 ## VoiceOver
 
 Settings → Accessibility → VoiceOver on. Swipe right and left to move, double-tap to act. A step passes when everything can be reached by swiping, every control says what it is and its state, and nothing is read twice or without meaning.
 
 1. **Log in.** The name of the page is read after every change of page.
 2. **Profile:** each row is read with its name and what is set; each sheet says what it is, and Escape or *Close* returns to the row.
-3. **Keys for other apps:** each key is read with its name, the fields say what they are for, and a new key is read by itself.
+3. **Today:** what is free is read with its reckoning, the curve as one sentence, every line of the list with payee, day and amount.
+4. **Keys for other apps:** each key is read with its name, the fields say what they are for, and a new key is read by itself.

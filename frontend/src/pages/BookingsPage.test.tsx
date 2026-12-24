@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { ACCOUNTS_KEY, bookingsKey, CATEGORIES_KEY, IMPORTS_KEY, REVIEW_KEY, RULES_KEY } from '../hooks/useMoney';
+import { ACCOUNTS_KEY, bookingsKey, CATEGORIES_KEY, IMPORTS_KEY, monthKey, REVIEW_KEY, RULES_KEY } from '../hooks/useMoney';
 import { render, text } from '../test/render';
-import { BOOKING, CATEGORIES, GIRO, MEMBERS, REVIEW, SAVINGS } from '../test/money';
-import type { MoneyAccount, Review } from '../lib/types';
+import { BOOKING, CATEGORIES, GIRO, MEMBERS, MONTH, REVIEW, SAVINGS } from '../test/money';
+import type { MoneyAccount, MonthGlance, Review } from '../lib/types';
 import { BookingsPage } from './BookingsPage';
 
 const NO_FILTER = { account: '', category: '', month: '', search: '' };
 
-const page = ({ accounts = [GIRO, SAVINGS], review = {} }: { accounts?: MoneyAccount[]; review?: Partial<Review> } = {}) =>
+const page = ({ accounts = [GIRO, SAVINGS], review = {}, month = {} }: { accounts?: MoneyAccount[]; review?: Partial<Review>; month?: Partial<MonthGlance> } = {}) =>
   render(<BookingsPage />, [
-    [ACCOUNTS_KEY, { accounts, members: MEMBERS }], [CATEGORIES_KEY, CATEGORIES], [REVIEW_KEY, { ...REVIEW, ...review }], [IMPORTS_KEY, []], [RULES_KEY, []],
+    [ACCOUNTS_KEY, { accounts, members: MEMBERS }], [CATEGORIES_KEY, CATEGORIES], [REVIEW_KEY, { ...REVIEW, ...review }], [IMPORTS_KEY, []], [RULES_KEY, []], [monthKey('2026-12'), { ...MONTH, ...month }],
     [bookingsKey(NO_FILTER), { pages: [{ bookings: [BOOKING, { ...BOOKING, id: 9, booked_on: '2026-12-17', category: 'groceries' }], next: null, count: 2, sum_cents: -3980 }], pageParams: [''] }],
   ]);
 
@@ -43,5 +43,13 @@ describe('BookingsPage', () => {
     const shown = text(page());
     expect(shown).toMatch(/Gestern Hofladen Ott Noch nicht zugeordnet · Haushaltskonto −19,90 €/);
     expect(shown).toMatch(/Donnerstag, 17. Dezember Hofladen Ott Lebensmittel/);
+  });
+
+  it('compares the running month with what is usual', () => {
+    const shown = text(page());
+    expect(shown).toMatch(/Dezember bis heute Lebensmittel üblich im ganzen Monat: 610 € 486 €/);
+    expect(shown).toContain('Zusammen 506 €, dazu 200 € gespart');
+    expect(text(page({ month: { known_on: '2026-12-10' } }))).not.toContain('Dezember bis heute');
+    expect(text(page({ month: { months: [], spent: [] } }))).not.toContain('Dezember bis heute');
   });
 });

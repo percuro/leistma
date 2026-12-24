@@ -74,19 +74,27 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 .group .row .meta { font-weight: 400; }
 .page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-2) var(--space-3); }
 .page-head p { margin: var(--space-1) 0 0; }
+/* The action keeps its place next to the title; the words below it wrap */
+.page-head > div:first-child:not(:last-child) { flex: 1 1 11rem; }
+.page-head:has(> div:first-child:not(:last-child)) { align-items: start; }
+.sheet-body > .button + .group { margin-top: var(--space-4); }
+.readout { margin: 0; }
 /* The sum: the household's reckoning, a line of brass closed with the button of the wallet, and what is left */
 .sum { display: grid; gap: var(--space-4); padding: var(--space-5) var(--space-4) var(--space-5); }
 .sum dl { display: grid; gap: var(--space-2); margin: 0; }
 .sum dl > div { display: flex; justify-content: space-between; gap: var(--space-3); }
 .sum dt { color: var(--muted); }
 .sum dd { margin: 0; }
-.sum .stroke { position: relative; height: 2px; border-radius: 2px; background: var(--feature-fill); }
+.sum .stroke { position: relative; height: 2px; margin-top: 0.875rem; border-radius: 2px; background: var(--feature-fill); }
 .sum .stroke::before { content: ""; position: absolute; right: 1.25rem; top: -6px; width: 14px; height: 14px; border-radius: 50%; background: var(--feature-fill); box-shadow: inset 0 0 0 3px var(--feature-fill), inset 0 0 0 5px var(--feature-bg); }
 .sum .left { display: grid; gap: var(--space-1); }
 .sum .left p { margin: 0; }
 .sum .left .word { font-weight: 500; }
 .sum .fig { font-size: 3.5rem; font-variant-numeric: proportional-nums; }
 .sum .fig small { font-size: 1.5rem; }
+.sum { position: relative; }
+.sum > .cover { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.sum > .cover:focus-visible { outline-color: var(--feature-text); outline-offset: -4px; }
 /* The curve of the balance: known days solid, coming days dashed, from the same baseline */
 .curve { position: relative; margin: 0 -0.875rem; touch-action: pan-y; }
 .curve svg { display: block; width: 100%; height: 8.5rem; overflow: visible; }
@@ -103,19 +111,24 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 .check-item .top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .check-item p { margin: 0; }
 .check-item .title { font-weight: 500; background: none; }
-.group > li.check-item + li.check-item { background-position: 0.875rem 0; }
+.group > li.check-item + li.check-item { background-position: 0.875rem 0; background-size: calc(100% - 0.875rem) 1px; }
 .check-item .chip { padding: 0 var(--space-3); font-size: var(--text-sm); }
 .check-item .chip.guess { border-color: var(--accent-fill); color: var(--accent); }
-.group .panel { display: grid; gap: var(--space-2); padding-left: 2.75rem; }
+.group .panel { display: grid; gap: var(--space-2); padding-left: 2.75rem; text-align: start; }
+.group .panel .level { display: block; }
+.level .usual { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
+.steps { display: flex; gap: var(--space-1); margin-block: -0.625rem; }
+.list-start { scroll-margin-top: var(--space-4); }
 .group .panel .level { position: relative; }
 .group .row.wrap { row-gap: var(--space-2); }
 .level > i { background: var(--mark-1); }
 /* What two people carry of one sum; the names stand below, each under its part */
 .shares { display: flex; gap: 2px; height: 0.625rem; }
 .shares i { flex: var(--v) 0 0; border-radius: 4px; background: var(--c); }
-.shares-words { display: flex; justify-content: space-between; gap: var(--space-3); }
-.shares-words > span:last-child { text-align: end; }
-.shares-words b { display: block; font-weight: 500; }
+.shares-words { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: 0; list-style: none; }
+.shares-words > li { position: relative; flex: 1; padding-left: 0.875rem; }
+.shares-words > li::before { content: ""; position: absolute; left: 0; top: 0.4375rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--c); }
+.shares-words b { display: block; font-weight: 500; white-space: nowrap; }
 .pad { padding: var(--space-4); }
 .pad > * { margin: 0; }
 .pad { display: grid; gap: var(--space-3); }
@@ -147,6 +160,7 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
   .sum { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-7); align-items: center; padding: var(--space-5) var(--space-6); }
   .sum .left { order: -1; grid-row: 1; grid-column: 1; }
   .sum .count { grid-column: 2; display: grid; gap: var(--space-4); }
+  .sum .stroke { margin-top: 0; }
   .tiles.today { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
   .tiles.today .full { grid-column: auto; }
   .reach .columns { gap: var(--space-5); }
@@ -166,6 +180,10 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 .facts { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; }
 .facts > div { display: flex; justify-content: space-between; gap: var(--space-4); }
 .facts dt { flex: none; color: var(--muted); }
+.facts dt:has(.hint) { flex: 1; color: inherit; }
+.facts dt .hint { display: block; }
+.facts > .total { padding-top: var(--space-2); border-top: 1px solid var(--border-strong); font-weight: 600; }
+.facts > .total dt { color: inherit; }
 .facts dd { margin: 0; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 /* What a bank writes has words without an end */
 .words { overflow-wrap: anywhere; }

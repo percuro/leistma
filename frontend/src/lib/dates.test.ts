@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, mondayOf, monthStart, validDay, weekNumber, weekdayIndex } from './dates';
+import { addDays, mondayOf, monthStart, nextMonthly, validDay, weekNumber, weekdayIndex } from './dates';
 
 describe('dates', () => {
   it('counts days and weeks over the end of a year', () => {
@@ -25,5 +25,13 @@ describe('dates', () => {
   it('takes only real days from an address', () => {
     expect(validDay('2026-02-28')).toBe('2026-02-28');
     for (const wrong of [null, '', '2026-02-30', '2026-2-3', 'today', '2026-13-01']) expect(validDay(wrong)).toBeNull();
+  });
+
+  it('finds the next day of a monthly payment', () => {
+    expect(nextMonthly('2026-12-19', '2026-12-20')).toBe('2027-01-19');
+    expect(nextMonthly('2026-09-02', '2026-12-20')).toBe('2027-01-02');
+    // The end of the month stays the end, also after a short one
+    expect(nextMonthly('2027-01-31', '2027-02-01')).toBe('2027-02-28');
+    expect(nextMonthly('2027-01-31', '2027-03-01')).toBe('2027-03-31');
   });
 });

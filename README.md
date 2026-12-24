@@ -30,6 +30,7 @@ A TLS reverse proxy belongs in front: [docs/self-hosting.md](docs/self-hosting.m
 | [Configuration](docs/configuration.md) | All settings |
 | [Login through your own provider](docs/oidc.md) | OpenID Connect |
 | [Reading in files](docs/imports.md) | Formats, duplicates, categories, what others see |
+| [How leistma works things out](docs/planning.md) | Contracts, what is free until payday, savings, shared costs |
 | [Keys for other apps](docs/api.md) | The part of the API that is stable |
 | [Development](docs/development.md) | Structure, tests |
 | [Design language](docs/design-language.md) · [Accessibility](docs/accessibility.md) | |

@@ -1,9 +1,10 @@
 import { useCallback, useMemo } from 'react';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useT } from '../i18n';
 import { apiFetch } from '../lib/api';
 import type {
-  BookingPage, Category, CategoryKind, FileImport, ImportDetail, MoneyAccountDetail, MoneyAccounts, Overview, Review, SortingRule, Wealth,
+  BookingPage, Category, CategoryKind, Contracts, FileImport, ImportDetail, MoneyAccountDetail, MoneyAccounts, MonthGlance, Outlook, Overview, Review,
+  SortingRule, Split, Wealth,
 } from '../lib/types';
 
 /** Everything about money stands below one key: a change can reach any of it. */
@@ -15,6 +16,10 @@ export const IMPORTS_KEY = [MONEY, 'imports'] as const;
 export const CATEGORIES_KEY = [MONEY, 'categories'] as const;
 export const RULES_KEY = [MONEY, 'rules'] as const;
 export const OVERVIEW_KEY = [MONEY, 'overview'] as const;
+export const OUTLOOK_KEY = [MONEY, 'outlook'] as const;
+export const CONTRACTS_KEY = [MONEY, 'contracts'] as const;
+export const SPLIT_KEY = [MONEY, 'split'] as const;
+export const monthKey = (month: string) => [MONEY, 'month', month] as const;
 export const accountKey = (id: number) => [MONEY, 'account', id] as const;
 export const importKey = (id: number) => [MONEY, 'import', id] as const;
 export const bookingsKey = (filter: BookingFilter) => [MONEY, 'bookings', filter] as const;
@@ -56,6 +61,15 @@ export const useImport = (id: number) => useQuery({ queryKey: importKey(id), que
 export const useRules = () => useQuery({ queryKey: RULES_KEY, queryFn: () => apiFetch<SortingRule[]>('/v1/rules') });
 
 export const useOverview = () => useQuery({ queryKey: OVERVIEW_KEY, queryFn: () => apiFetch<Overview>('/v1/overview/today') });
+
+export const useOutlook = () => useQuery({ queryKey: OUTLOOK_KEY, queryFn: () => apiFetch<Outlook>('/v1/outlook') });
+
+export const useContracts = () => useQuery({ queryKey: CONTRACTS_KEY, queryFn: () => apiFetch<Contracts>('/v1/contracts') });
+
+export const useSplit = () => useQuery({ queryKey: SPLIT_KEY, queryFn: () => apiFetch<Split>('/v1/split') });
+
+export const useMonth = (month: string) =>
+  useQuery({ queryKey: monthKey(month), queryFn: () => apiFetch<MonthGlance>(`/v1/bookings/month?month=${month}`), placeholderData: keepPreviousData });
 
 export interface BookingFilter {
   account: string;

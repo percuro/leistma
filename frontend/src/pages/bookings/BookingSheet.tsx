@@ -1,23 +1,29 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { AmountField } from '../../components/AmountField';
 import { CategoryChips } from '../../components/CategoryChoice';
 import { categoryIcon } from '../../components/category-icons';
 import { useFeedback } from '../../components/feedback-context';
 import { Sheet } from '../../components/Sheet';
 import { useFormat } from '../../hooks/useFormat';
-import { useCategories, useMoneyChange } from '../../hooks/useMoney';
+import { useCategories, useContracts, useMoneyChange } from '../../hooks/useMoney';
 import { useSession } from '../../hooks/useSession';
 import { useSortBookings } from '../../hooks/useSortBookings';
 import { useI18n, useT } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
 import { payeeOf } from '../../lib/booking';
+import { daysBetween, nextMonthly } from '../../lib/dates';
 import { readCents, writeCents } from '../../lib/money';
 import type { Booking } from '../../lib/types';
+import { newDraft } from '../fixed/contract-draft';
+import { NewContract } from '../fixed/ContractForm';
 import { nameOf, type AccountsProps } from './account-names';
 import { DirectionChoice, type Direction } from './DirectionChoice';
 
 interface BookingSheetProps extends AccountsProps {
   booking: Booking;
+  /** More than one person lives here */
+  shared: boolean;
   onChange: (booking: Booking) => void;
   onClose: () => void;
 }
@@ -25,26 +31,41 @@ interface BookingSheetProps extends AccountsProps {
 const patch = (id: number, values: Partial<Booking>) => apiFetch<Booking>(`/v1/bookings/${id}`, { method: 'PATCH', body: JSON.stringify(values) });
 
 /** One booking: its category first, then a note, what the bank wrote, and the way to remove it. */
-export function BookingSheet({ booking, accounts, onChange, onClose }: BookingSheetProps) {
+export function BookingSheet({ booking, accounts, shared, onChange, onClose }: BookingSheetProps) {
   const t = useT();
   const { bookings: b, money: m } = t;
   const format = useFormat();
-  const [editing, setEditing] = useState(false);
+  const { today } = useSession();
+  const { lang } = useI18n();
+  const [mode, setMode] = useState<'view' | 'edit' | 'contract'>('view');
+  const back = () => setMode('view');
   const payee = payeeOf(booking, m.noPayee);
+  if (mode === 'contract') {
+    const start = {
+      ...newDraft(booking.account_id, nextMonthly(booking.booked_on, today)),
+      direction: booking.amount_cents < 0 ? 'out' as const : 'in' as const, amount: writeCents(Math.abs(booking.amount_cents), lang), name: payeeOf(booking, '').slice(0, 80),
+    };
+    return (
+      <Sheet name={payee} title={t.fixed.newTitle} text={b.regularText} onClose={onClose}>
+        <NewContract start={start} bookingId={booking.id} accounts={accounts} shared={shared} onDone={back} onCancel={back} />
+      </Sheet>
+    );
+  }
   return (
     <Sheet name={nameOf(accounts, booking.account_id)} title={payee} text={`${format.longYear(booking.booked_on)} · ${format.amount(booking.amount_cents)}`} onClose={onClose}>
-      {editing ? (
+      {mode === 'edit' ? (
         <EditBooking booking={booking} onDone={(changed) => {
           if (changed) onChange(changed);
-          setEditing(false);
+          back();
         }} />
       ) : (
         <>
           <CategoryPart booking={booking} onChange={onChange} />
           <NotePart booking={booking} onChange={onChange} />
+          <ContractPart booking={booking} onAdd={() => setMode('contract')} />
           <Details booking={booking} />
           <RemovePart booking={booking} onClose={onClose}>
-            {booking.by_hand && <button type="button" className="button" onClick={() => setEditing(true)}>{b.edit}</button>}
+            {booking.by_hand && <button type="button" className="button" onClick={() => setMode('edit')}>{b.edit}</button>}
           </RemovePart>
         </>
       )}
@@ -115,6 +136,20 @@ function NotePart({ booking, onChange }: PartProps) {
       {note.trim() !== booking.note && <button type="submit" className="button primary" disabled={save.isPending}>{t.common.save}</button>}
     </form>
   );
+}
+
+/** So far back a contract names its payments; what is older starts none any more. */
+const RECENT = 400;
+
+/** A booking that will come again becomes a contract; one that belongs to a contract leads there. */
+function ContractPart({ booking, onAdd }: { booking: Booking; onAdd: () => void }) {
+  const b = useT().bookings;
+  const { today } = useSession();
+  const { data } = useContracts();
+  if (!data || daysBetween(booking.booked_on, today) > RECENT) return null;
+  const contract = data.contracts.find((found) => found.payments.some((payment) => payment.booking_id === booking.id));
+  if (contract) return <div className="aside"><Link className="button" to={`/fixed?open=contract-${contract.id}`} viewTransition>{b.toContract}</Link></div>;
+  return <div className="aside"><button type="button" className="button" onClick={onAdd}>{b.regular}</button></div>;
 }
 
 function Details({ booking }: { booking: Booking }) {

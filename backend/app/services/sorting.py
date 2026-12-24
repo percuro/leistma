@@ -31,7 +31,7 @@ from app.models.money import (
 )
 from app.services import categories
 from app.services.importing.payee import shop, words
-from app.services.merchants import MERCHANTS, PURPOSES
+from app.services.merchants import ENDINGS, MERCHANTS, PURPOSES
 
 # How often a payee was sorted by hand, and how alike, until it goes without asking
 LEARNED_AFTER = 2
@@ -71,6 +71,19 @@ def _from_list(booking: Booking) -> str | None:
     if found is None and booking.amount_cents < 0:
         found = _look_up(booking.purpose, PURPOSES)
     return found
+
+
+def contract_category(name: str, incoming: bool) -> str | None:
+    """For a contract typed in before its first payment: what its name says ("Hausratversicherung")."""
+    if incoming:
+        text = name.casefold()
+        return categories.BENEFITS if any(word in text for word in _BENEFITS) else _salary(text)
+    found = _look_up(name, MERCHANTS) or _look_up(name, PURPOSES)
+    return found or next((category for part in words(name) for end, category in ENDINGS if part.endswith(end)), None)
+
+
+def _salary(text: str) -> str | None:
+    return categories.SALARY if _SALARY.search(text) else None
 
 
 def _look_up(text: str, entries: tuple[tuple[str, str], ...]) -> str | None:

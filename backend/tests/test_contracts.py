@@ -181,6 +181,31 @@ class ContractTests(MoneySetupMixin, TestCase):
             self.alex.patch(f"/v1/contracts/{contract['id']}", json={"category": "own-99"}), 404, "category_not_found"
         )
 
+    def test_the_name_says_the_category_until_a_payment_does(self):
+        said = {
+            name: self.add(name=name, amount_cents=cents)["category"]
+            for name, cents in (
+                ("Hausratversicherung", -18900),
+                ("Kfz-Versicherung", -64200),
+                ("Garagenmiete", -6000),
+                ("Netflix", -1799),
+                ("Kindergeld", 25900),
+                ("Gehalt Beispiel AG", 312000),
+                ("Dies und das", -1000),
+            )
+        }
+        self.assertEqual(list(said.values()), ["insurance"] * 2 + ["housing", "media", "benefits", "salary", None])
+
+    def test_on_a_weekend_a_salary_comes_before_and_a_standing_order_after(self):
+        # 2 January 2027 is a Saturday, New Year's Day a Friday
+        for name, category, day in (
+            ("Gehalt", None, "2026-12-31"),
+            ("Haushaltskasse", "transfer", "2027-01-04"),
+        ):
+            with self.subTest(name):
+                added = self.add(name=name, amount_cents=135000, category=category, due_on="2027-01-02")
+                self.assertEqual(added["next_on"], day)
+
     def test_private_contracts_do_not_exist_for_others(self):
         private = self.account(name="Privat")
         self.pay("Hausverwaltung Nord", -95000, 2, account=private)

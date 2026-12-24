@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Build the image and run every end-to-end test against it, on this machine.
 #
-#   e2e/local.sh                 both browsers; each in three parts, all six at the same time (two to three minutes)
+#   e2e/local.sh                 both browsers; each in four parts, as many at the same time as there is memory for
 #   e2e/local.sh chromium        one of them (chromium or webkit)
 #   e2e/local.sh all tests/keys.spec.ts     only these tests (further arguments go to Playwright)
+#   E2E_JOBS=2 e2e/local.sh      so many parts at the same time, whatever memory there is
 #   ENGINE=docker e2e/local.sh   with Docker instead of Podman
 #   E2E_SERVER_LOG=server e2e/local.sh   keep what the instances logged: server-chromium-design.log …
 #   E2E_SHOTS=/some/folder e2e/local.sh  chromium tests/design.spec.ts   pictures of every page
 #
-# Every part has an instance of its own (ports 8000 to 8060); Dex (5556) runs on the host
+# A part with its browser, its tests and its instance needs about 1.2 GB.
+# Every part has an instance of its own (ports 8000 to 8070); Dex (5556) runs on the host
 # network. Chromium runs from e2e/node_modules; WebKit runs inside the Playwright container, so it
 # also works on systems where WebKit cannot start.
 # Everything it starts is removed at the end.
@@ -23,17 +25,20 @@ case "$only" in
   *) echo "Unknown browser: $only (chromium, webkit or all)" >&2; exit 2 ;;
 esac
 # About the same time each; a test file that is not named here belongs to "rest".
-# The ports are known to Dex (e2e/oidc/dex.yaml).
-declare -A files=([design]="design oidc" [a11y]="accessibility")
+# The ports that sign in with Dex are listed in e2e/oidc/dex.yaml.
+declare -A files=([design]="design oidc" [a11y]="accessibility" [money]="money-pages")
 declare -A port=(
-  [chromium-design]=8000 [chromium-rest]=8010 [chromium-a11y]=8050
-  [webkit-design]=8030 [webkit-rest]=8040 [webkit-a11y]=8060
+  [chromium-design]=8000 [chromium-rest]=8010 [chromium-a11y]=8050 [chromium-money]=8020
+  [webkit-design]=8030 [webkit-rest]=8040 [webkit-a11y]=8060 [webkit-money]=8070
 )
-groups=(design a11y rest)
+groups=(design a11y money rest)
 # Single files are not worth several instances
 [ $# -gt 0 ] && groups=(rest)
 parts=()
 for browser in "${browsers[@]}"; do for group in "${groups[@]}"; do parts+=("$browser-$group"); done; done
+free_mb="$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo 2> /dev/null || echo 4800)"
+at_once="${E2E_JOBS:-$((free_mb / 1200))}"
+[ "$at_once" -ge 1 ] || at_once=1
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 name="app-e2e-$$"
@@ -42,10 +47,9 @@ dex="dex-e2e-$$"
 label=":z"
 
 cleanup() {
-  for part in "${parts[@]}"; do
-    if [ -n "${E2E_SERVER_LOG:-}" ]; then "$engine" logs "$name-$part" > "$E2E_SERVER_LOG-$part.log" 2>&1 || true; fi
-    "$engine" rm -f "$name-$part" > /dev/null 2>&1 || true
-  done
+  # Interrupted: the browsers go first, then what they look at
+  for job in $(jobs -rp); do pkill -TERM -P "$job" || true; done
+  for part in "${parts[@]}"; do "$engine" rm -f "$name-$part" > /dev/null 2>&1 || true; done
   "$engine" rm -f "$dex" > /dev/null 2>&1 || true
   rm -rf "$work"
 }
@@ -103,25 +107,34 @@ run_tests() {
   [ $# -gt 0 ] || mapfile -t -O "${#options[@]}" options < <(files_of "${part##*-}")
   export E2E_SETUP_TOKEN E2E_BASE_URL="http://localhost:${port[$part]}" E2E_OIDC=1
   export E2E_MAIL_DIR="$work/mail-$part" E2E_PUSH_DIR="$work/push-$part" E2E_STATE=".auth/$part.json"
+  start_instance "$part"
   E2E_SETUP_TOKEN="$(setup_token "$part")" || return 1
   if [[ "$part" = chromium-* ]]; then
-    npx playwright test --project=chromium "${options[@]}"
+    node_modules/.bin/playwright test --project=chromium "${options[@]}"
   else
     "$engine" run --rm --network host --ipc=host -v "$root:/work$label" -v "$work:$work$label" -w /work/e2e \
       -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_MAIL_DIR -e E2E_PUSH_DIR -e E2E_STATE \
-      "mcr.microsoft.com/playwright:v$version-noble" npx playwright test --project=iphone-webkit "${options[@]}"
+      "mcr.microsoft.com/playwright:v$version-noble" node_modules/.bin/playwright test --project=iphone-webkit "${options[@]}"
   fi
 }
 
-for part in "${parts[@]}"; do start_instance "$part"; done
-declare -A job
+run_part() {
+  local part="$1" status=0
+  run_tests "$@" > "$work/$part.txt" 2>&1 || status=$?
+  if [ -n "${E2E_SERVER_LOG:-}" ]; then "$engine" logs "$name-$part" > "$E2E_SERVER_LOG-$part.log" 2>&1 || true; fi
+  "$engine" rm -f "$name-$part" > /dev/null 2>&1 || true
+  echo "$status" > "$work/$part.status"
+}
+
+echo "${#parts[@]} parts, $at_once at the same time"
 for part in "${parts[@]}"; do
-  run_tests "$part" "$@" > "$work/$part.txt" 2>&1 &
-  job[$part]=$!
+  while [ "$(jobs -rp | wc -l)" -ge "$at_once" ]; do wait -n; done
+  run_part "$part" "$@" &
 done
-status=0
+wait
+failed=0
 for part in "${parts[@]}"; do
-  wait "${job[$part]}" || status=$?
   echo "== $part"; cat "$work/$part.txt"
+  [ "$(cat "$work/$part.status" 2> /dev/null)" = 0 ] || failed=1
 done
-exit "$status"
+exit "$failed"

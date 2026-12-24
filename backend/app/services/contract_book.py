@@ -17,11 +17,12 @@ from sqlalchemy.orm import Session
 from app.models.money import FROM_FILE, SHARED, Booking, FileImport, MoneyAccount
 from app.models.planning import Contract
 from app.services.bank_days import add_months, day_of_month
-from app.services.categories import EXPENSE, INCOME, RETURNS, SALARY, kinds
+from app.services.categories import EXPENSE, INCOME, RETURNS, SALARY, TRANSFER, kinds
 from app.services.importing.payee import shop
 from app.services.importing.values import tidy
 from app.services.ledger import Ledger
 from app.services.recurring import GRACE, Payment, Plan, Track, find, follow
+from app.services.sorting import contract_category
 
 # A yearly payment is found once it was made twice; the second may be a year old itself
 LOOK_BACK = timedelta(days=800)
@@ -258,17 +259,20 @@ class ContractBook:
             and (other.amount_cents > 0) == incoming
         ]
         plan = Plan(contract.amount_cents, contract.every_months, contract.due_on)
-        track = follow(plan, [Payment(row.id, row.booked_on, row.amount_cents) for row in rows], others)
+        track = follow(plan, [Payment(row.id, row.booked_on, row.amount_cents) for row in rows], others, early=incoming)
         paid = {payment.id for payment in track.payments}
         latest = [row for row in rows if row.id in paid]
         if paid:
             rows[:] = [row for row in rows if row.id not in paid]
-        category = contract.category or (latest[-1].category if latest else None)
+        category = contract.category or (latest[-1].category if latest else contract_category(contract.name, incoming))
+        kind = self.kind(category, contract.amount_cents)
+        # Money from an account of one's own arrives when the standing order leaves there
+        track.early = incoming and kind != TRANSFER
         return Followed(
             contract=contract,
             track=track,
             category=category,
-            kind=self.kind(category, contract.amount_cents),
+            kind=kind,
             counterparty_iban=latest[-1].counterparty_iban if latest else None,
             reach=self.reach[contract.account_id],
             today=self.today,

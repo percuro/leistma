@@ -97,7 +97,9 @@ class FollowTests(TestCase):
         self.assertEqual(track.missed(date(2026, 12, 24)), 2)
 
     def test_payments_that_moved_move_the_expected_day(self):
-        moved = follow(Plan(250000, 1, date(2026, 9, 15)), monthly(28, 250000, 3, before=True, last=date(2026, 10, 1)))
+        moved = follow(
+            Plan(250000, 1, date(2026, 9, 15)), monthly(28, 250000, 3, before=True, last=date(2026, 10, 1)), early=True
+        )
         self.assertEqual(moved.next(date(2026, 10, 30)).month, 11)
         self.assertGreater(moved.next(date(2026, 10, 30)).day, 22)
 

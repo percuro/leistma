@@ -1,8 +1,7 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { account, day, dkbFile, newIban, readFile } from './bank';
+import { expect, test, type Page } from '@playwright/test';
 import { anonymousPage, APP_NAME, axeViolations, closeSheet, joinByInvite, openSetting, sheet } from './helpers';
 
-// design.spec.ts scans every page as it loads; this covers what appears after a click, the
+// design.spec.ts scans every page as it loads, money-pages.spec.ts what shows money; this covers what appears after a click, the
 // administration, the pages without an account, the English interface and the change of page.
 
 async function heading(page: Page) {
@@ -12,48 +11,6 @@ async function heading(page: Page) {
 
 /** The sheets of the profile that every instance has. */
 const SETTINGS = ['name', 'language', 'appearance', 'notifications', 'keys', 'password', 'devices', 'log', 'data', 'delete'];
-
-/** An account with a file and a question; the pages and sheets about money that show them. */
-async function moneyPages(page: Page, request: APIRequestContext) {
-  const { id } = await account(request, { visibility: 'shared' });
-  await readFile(page, id, dkbFile(newIban(), [{ day: day(-3), cents: -1250, payee: 'Werkstatt am Eck' }, { day: day(-40), cents: -4000, payee: 'REWE' }], { day: day(-1), cents: 5000 }));
-  await expect(sheet(page).getByText('2 neue Buchungen', { exact: true })).toBeVisible();
-  const [file] = (await (await request.get('/api/v1/imports')).json()) as { id: number }[];
-  return [
-    '/', '/bookings', '/wealth', '/wealth?open=new', `/wealth?open=account-${id}`, `/wealth?open=edit-${id}`,
-    ...['file', 'new', 'filter', 'imports', `import-${file.id}`, 'categories', 'rules'].map((name) => `/bookings?open=${name}`),
-  ];
-}
-
-async function openMoney(page: Page, path: string) {
-  await page.goto(path);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  if (path.includes('open=')) await expect(sheet(page)).toBeVisible();
-  await page.waitForLoadState('networkidle');
-}
-
-test('pages and sheets about money without violations, and none wider than 320 px', async ({ page, request }) => {
-  test.setTimeout(150_000);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const paths = await moneyPages(page, request);
-  const found: string[] = [];
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme });
-    for (const path of paths) {
-      await openMoney(page, path);
-      found.push(...(await axeViolations(page, `${colorScheme} ${path}`)));
-    }
-  }
-  expect(found).toEqual([]);
-
-  await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of paths) {
-    await openMoney(page, path);
-    const wide = await page.evaluate(() =>
-      [document.documentElement, document.querySelector('dialog.sheet .panel')].map((element) => (element ? element.scrollWidth - element.clientWidth : 0)));
-    expect(Math.max(...wide), path).toBeLessThanOrEqual(0);
-  }
-});
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`administration, forms and dialogs without violations in the ${scheme} scheme`, async ({ browser, page, request }) => {

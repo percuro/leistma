@@ -13,7 +13,7 @@ _LIST: dict[str, str] = {
     "toom, hagebau, hagebaumarkt, tedi, woolworth, action",
     "eating_out": "mcdonalds, mcdonald's, burger king, subway, starbucks, vapiano, nordsee, lieferando, "
     "takeaway.com, wolt, uber eats, backwerk, le crobag, bäckerei, baeckerei, restaurant, pizzeria, gasthaus, "
-    "gasthof, café, cafe, eiscafe, eisdiele",
+    "gasthof, café, cafe, eiscafe, eisdiele, ristorante, trattoria, osteria, imbiss",
     "car": "aral, shell, esso, jet tankstelle, total energies, totalenergies, omv, agip, star tankstelle, "
     "raiffeisen tankstelle, tankstelle, adac, atu, tüv, tuev, dekra, enbw mobility, ionity, "
     "easypark, parkhaus, apcoa, contipark, kfz steuer",
@@ -34,9 +34,9 @@ _LIST: dict[str, str] = {
     "clothing": "h&m, c&a, zara, zalando, deichmann, vinted, kik textilien, takko, ernstings family, "
     "ernsting's family, about you, peek cloppenburg, tk maxx, jako-o",
     "children": "kita, kindergarten, kindertagesstätte, kinderkrippe, musikschule, smyths toys, babyone",
-    "leisure": "decathlon, thalia, hugendubel, kino, cinemaxx, cinestar, uci kinowelt, fitx, mcfit, "
-    "urban sports, urbansports, steam, nintendo, playstation, eventim, schwimmbad, hallenbad, bouldern, boulderhalle, "
-    "alpenverein, sportverein, tierpark, zoo",
+    "leisure": "decathlon, thalia, hugendubel, buchhandlung, buchladen, kino, cinemaxx, cinestar, uci kinowelt, "
+    "fitx, mcfit, urban sports, urbansports, steam, nintendo, playstation, eventim, schwimmbad, hallenbad, bouldern, "
+    "boulderhalle, alpenverein, sportverein, tierpark, zoo",
     "travel": "booking.com, airbnb, lufthansa, ryanair, eurowings, easyjet, condor, tui, "
     "deutsche jugendherberge, jugendherberge, hotel, camping, campingplatz, fewo-direkt",
     "gifts": "aktion deutschland hilft, unicef, ärzte ohne grenzen, deutsches rotes kreuz, sos-kinderdorf, "
@@ -68,3 +68,12 @@ def _longest_first(lists: dict[str, str]) -> tuple[tuple[str, str], ...]:
 # Longer names first: "aldi talk" is no supermarket, "enbw mobility" no electricity bill
 MERCHANTS = _longest_first(_LIST)
 PURPOSES = _longest_first(_PURPOSES)
+# How the words end that people call their contracts: "Hausratversicherung", "Garagenmiete"
+ENDINGS = (
+    ("versicherung", "insurance"),
+    ("miete", "housing"),
+    ("strom", "energy"),
+    ("kredit", "loan"),
+    ("steuer", "taxes"),
+    ("sparplan", "investing"),
+)

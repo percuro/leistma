@@ -53,3 +53,14 @@ export function monthStart(iso: string, months = 0): string {
 
 /** Any day that falls on this weekday (0 = Monday), to name it with */
 export const weekdayDate = (weekday: number) => addDays('2026-12-21', weekday);
+
+/** The same day a month later, or the last one of a shorter month, as often as it takes to be after `today`. */
+export function nextMonthly(day: string, today: string): string {
+  let next = day;
+  for (let months = 1; next <= today || months === 1; months += 1) {
+    const month = monthStart(day, months);
+    const last = Number(addDays(monthStart(day, months + 1), -1).slice(8));
+    next = `${month.slice(0, 8)}${String(Math.min(Number(day.slice(8)), last)).padStart(2, '0')}`;
+  }
+  return next;
+}

@@ -95,13 +95,14 @@ What the specs in `e2e/tests/` cover:
 | `push`, `mail` | messages, against an instance that writes them to a directory (see above) |
 | `keys` | a key for another app: what it reads, what it cannot, revoking |
 | `accounts`, `settings`, `oidc` | accounts and invitations, the language, the sheets of the settings and their addresses, login through a provider |
-| `design`, `accessibility` | axe on every page and dialog in both schemes, 320 px, chart labels that would collide, focus and titles |
+| `planning` | regular payments taken over, what is free until payday, a notice period, a booking made a contract, shared costs of two people |
+| `design`, `accessibility`, `money-pages` | axe on every page and dialog in both schemes, 320 px, chart labels that would collide, focus and titles |
 
-Accessibility: `design.spec.ts` and `accessibility.spec.ts` scan pages and dialogs with axe (WCAG 2.2 AA); see [Accessibility](accessibility.md).
+Accessibility: `design.spec.ts`, `accessibility.spec.ts` and `money-pages.spec.ts` scan pages and dialogs with axe (WCAG 2.2 AA); see [Accessibility](accessibility.md).
 
 ## All of it locally
 
-`e2e/local.sh` builds the image and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). Each runs in three parts at the same time, every part against an instance of its own; Dex is shared. That takes six ports (8000, 8010, 8030, 8040, 8050 and 8060). It uses Podman, or Docker with `ENGINE=docker`. Run it before every commit that changes behaviour; there is no CI yet.
+`e2e/local.sh` builds the image and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). Each runs in four parts, every part against an instance of its own; Dex is shared. As many parts run at the same time as there is free memory for (about 1.2 GB each; `E2E_JOBS` sets another number). That takes eight ports (8000 to 8070, in tens). It uses Podman, or Docker with `ENGINE=docker`. Run it before every commit that changes behaviour; there is no CI yet.
 
 Without Docker, run `uvicorn app.web:application` with `FRONTEND_DIST=../frontend/dist` (after `npm run build`) and a fresh database instead. The first run creates the account through the setup page; later runs log in (`E2E_USERNAME`/`E2E_PASSWORD`, defaults in `e2e/global-setup.ts`).
 

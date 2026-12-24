@@ -24,12 +24,16 @@ export interface Format {
   dayMonth(iso: string): string;
   /** Several days: "14.–20. Dezember", "14–20 December" */
   range(start: string, end: string): string;
+  /** Without the weekday, with the year: "14. Dezember 2026" */
+  longDate(iso: string): string;
   /** With the year: "Donnerstag, 17. Dezember 2026" */
   longYear(iso: string): string;
   /** Three letters, for an axis: "Dez", "Mär" */
   monthShort(iso: string): string;
   /** "Dezember 2026" */
   month(iso: string): string;
+  /** "Dezember" */
+  monthName(iso: string): string;
   /** The time of a wall-clock moment without a zone ("2026-12-01T14:00:00"), as it stands: "14:00" */
   clock(local: string): string;
   /** The day of a wall-clock moment, with its year only when it is not this one: "Do., 17. Dez." */
@@ -70,6 +74,7 @@ export function createFormat(lang: Language): Format {
   const longDays = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const dayMonths = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
   const longDaysWithYear = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const fullDays = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const monthNames = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
   const months = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const shortMonths = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -105,9 +110,11 @@ export function createFormat(lang: Language): Format {
     long: (iso) => longDays.format(utcDay(iso)),
     dayMonth: (iso) => dayMonths.format(utcDay(iso)),
     range: (start, end) => dayMonths.formatRange(utcDay(start), utcDay(end)),
+    longDate: (iso) => fullDays.format(utcDay(iso)),
     longYear: (iso) => longDaysWithYear.format(utcDay(iso)),
     monthShort: (iso) => monthNames.format(utcDay(iso)).slice(0, 3),
     month: (iso) => months.format(utcDay(iso)),
+    monthName: (iso) => monthNames.format(utcDay(iso)),
     moment: (utc) => moments.format(new Date(/[zZ]|[+-]\d\d:\d\d$/.test(utc) ? utc : `${utc}Z`)),
     clock: (local) => clocks.format(new Date(`${local.slice(0, 19)}Z`)),
     day: (local) => (local.slice(0, 4) === String(new Date().getFullYear()) ? rowDays : rowDaysWithYear).format(utcDay(local)),

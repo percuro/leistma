@@ -5,5 +5,9 @@
 - **Accounts:** current and savings accounts, cards, cash, depots, loans and things of value; each one private, balance only, or shared with the household.
 - **Files from the bank:** CAMT and the CSV of DKB, N26 and Trade Republic, any other CSV after assigning its columns once. Files may overlap, every line is accounted for, a file can be undone, and leistma says when the balance does not add up.
 - **Bookings:** search, categories, rules, and a review list that asks once per payee.
+- **Free until payday:** what is on the accounts, less everything that is still charged before the salary, with the balance of the coming five weeks as a curve.
+- **Fixed costs:** regular payments are found in the bookings and taken over with a tap; yearly premiums are set aside month by month, new prices and the last day to cancel are named.
+- **Who bears what:** joint costs by income, equally or by fixed amounts, without anybody's income being shown to the others.
+- **Savings for bad days** in months of what life costs, and what each month went for beside what is usual.
 - **Wealth** over time, from the balances that are known.
 - **Reminders** by Web Push, at the hour each person chooses: the last day to cancel a contract, accounts running short before the salary, and no new file for two weeks. A message never contains amounts.

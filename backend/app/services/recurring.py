@@ -77,6 +77,8 @@ class Track:
 
     plan: Plan
     paid: dict[int, Payment] = field(default_factory=dict)
+    # On a weekend it is there the bank day before (a salary), not the one after (debits, standing orders)
+    early: bool = False
 
     @property
     def payments(self) -> list[Payment]:
@@ -108,7 +110,7 @@ class Track:
         return timedelta(days=days) if abs(days) > 4 else timedelta()
 
     def _booked(self, due: date) -> date:
-        return bank_day(due, before=self.plan.cents > 0)
+        return bank_day(due, before=self.early)
 
     def _open(self) -> Iterator[tuple[int, date]]:
         """Steps without a payment, later than the last one that was made."""
@@ -189,11 +191,11 @@ def _closest(
     return best
 
 
-def follow(plan: Plan, payments: Sequence[Payment], others: Sequence[int] = ()) -> Track:
+def follow(plan: Plan, payments: Sequence[Payment], others: Sequence[int] = (), *, early: bool = False) -> Track:
     """Assign payments of the payee (same direction, sorted by day) to the days they were due.
 
     `others`: amounts of further plans with the same payee, which take what is closer to them."""
-    track = Track(plan)
+    track = Track(plan, early=early)
     if not payments:
         return track
     reach = timedelta(days=min(15 * plan.every, 45))

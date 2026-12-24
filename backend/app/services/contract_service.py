@@ -32,7 +32,8 @@ from app.services.recurring import Payment
 MAX_CONTRACTS = 200
 # So long before the last day to cancel it is worth a line
 SOON = timedelta(days=60)
-_PAYMENTS_SHOWN = 12
+# Enough for 400 days of a monthly contract: a booking of that time finds its contract among them
+_PAYMENTS_SHOWN = 14
 
 
 def _payment(payment: Payment) -> PaymentRead:
