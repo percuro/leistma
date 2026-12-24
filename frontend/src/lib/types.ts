@@ -367,6 +367,7 @@ export interface Wealth {
   unknown: number[];
 }
 
+/** What another app may show of today. It also says what is free and what is due; here that comes with the outlook. */
 export interface Overview {
   date: string;
   to_review: number;

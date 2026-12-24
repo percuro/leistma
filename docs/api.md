@@ -23,8 +23,19 @@ curl -H "Authorization: Bearer ak_…" https://money.example.org/api/v1/overview
 ```
 
 ```json
-{"date": "2026-11-24", "to_review": 3}
+{
+  "date": "2026-11-24",
+  "to_review": 3,
+  "free": {"cents": 64210, "per_day_cents": 10702, "until": "2026-11-30", "until_payday": true, "known_on": "2026-11-23"},
+  "due": [{"contract_id": 7, "name": "Electricity", "day": "2026-11-27", "cents": -9000}]
+}
 ```
+
+Amounts are whole cents in euros; what goes off the account is negative.
+
+`free` is what the person can still spend until `until`, the same amount as on *Today*: with everything due before then, what is put aside for yearly costs and the buffer already taken off. Below zero, so much is missing. `until` is the next payday, or the first of the next month when no payday is known (`until_payday` is then `false`). `known_on` is the last day the bookings are known for; when it is a while ago, the amount is an estimate. `free` is `null` as long as no everyday account has a balance.
+
+`due` are the contracts that will be paid from today until then, the next one first. Its page is `/fixed?open=contract-7`.
 
 `to_review` is how many questions wait in the bookings view: lines of a file that may be there twice, payees without a category, and places where the balance does not add up. Accounts others keep private are not counted.
 

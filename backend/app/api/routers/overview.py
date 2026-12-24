@@ -10,6 +10,7 @@ from app.api.dependencies.clock import get_today
 from app.db.database import get_db
 from app.models.user import User
 from app.schemas.overview import OverviewToday
+from app.services.outlook_service import Outlook
 from app.services.review_service import ReviewService
 
 router = APIRouter()
@@ -17,4 +18,10 @@ router = APIRouter()
 
 @router.get("/today", response_model=OverviewToday)
 def today_overview(user: User = Depends(require_user), db: Session = Depends(get_db), today: date = Depends(get_today)):
-    return OverviewToday(date=today, to_review=ReviewService(db, user, today).total())
+    outlook = Outlook(db, user, today)
+    return OverviewToday(
+        date=today,
+        to_review=ReviewService(db, user, today).total(),
+        free=outlook.overview_free(),
+        due=outlook.overview_due(),
+    )

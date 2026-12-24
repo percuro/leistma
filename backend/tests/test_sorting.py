@@ -177,7 +177,7 @@ class ReviewTest(MoneySetupMixin, unittest.TestCase):
             [("Schreinerei Klein", 1, -5000), ("Hofladen Ott", 3, -3000)],
         )
         self.assertEqual((review["total"], review["more"]), (2, 0))
-        self.assertEqual(self.alex.get("/v1/overview/today").json(), {"date": "2026-11-24", "to_review": 2})
+        self.assertEqual(self.alex.get("/v1/overview/today").json()["to_review"], 2)
         self.alex.post(
             "/v1/bookings/sort", json={"booking_ids": review["unsorted"][1]["booking_ids"], "category": "groceries"}
         )

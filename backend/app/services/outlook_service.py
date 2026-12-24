@@ -18,6 +18,7 @@ from app.models.money import MoneyAccount
 from app.models.pension import PensionProfile
 from app.models.planning import ELSEWHERE, ON_THE_ACCOUNT, PlanningSettings
 from app.models.user import User
+from app.schemas.overview import OverviewDue, OverviewFree
 from app.schemas.planning import (
     AheadNotice,
     ComingRead,
@@ -128,6 +129,11 @@ class Outlook:
     def until(self) -> date:
         return self.payday or add_months(self.today.replace(day=1), 1)
 
+    @property
+    def known_on(self) -> date | None:
+        """The last day for which the bookings of every everyday account are there."""
+        return min((self.book.reach[account.id].known for account, _ in self._known), default=None)
+
     @cached_property
     def _daily(self) -> dict[int, int | None]:
         return {account.id: self.book.daily_cents(account.id) for account, _ in self._known}
@@ -179,7 +185,7 @@ class Outlook:
     def curve(self) -> list[CurvePoint]:
         if not self._known:
             return []
-        certain = min(self.book.reach[account.id].known for account, _ in self._known)
+        certain = self.known_on
         points = []
         for offset in range(-_BACK, _AHEAD + 1):
             day = self.today + timedelta(days=offset)
@@ -256,6 +262,30 @@ class Outlook:
                 )
         return sorted(found, key=lambda notice: (notice.day, notice.contract_id))
 
+    # ---------- For other apps ----------
+
+    def overview_free(self) -> OverviewFree | None:
+        free, known_on = self.free(), self.known_on
+        if free is None or known_on is None:
+            return None
+        return OverviewFree(
+            cents=free.free_cents,
+            per_day_cents=free.per_day_cents,
+            until=self.until,
+            until_payday=self.payday is not None,
+            known_on=known_on,
+        )
+
+    def overview_due(self) -> list[OverviewDue]:
+        """What an older file has not shown yet is left out: it is probably paid."""
+        return [
+            OverviewDue(
+                contract_id=item.followed.contract.id, name=item.followed.contract.name, day=item.day, cents=item.cents
+            )
+            for item in self._ahead
+            if self.today <= item.day < self.until and item.cents < 0
+        ]
+
     # ---------- All of it ----------
 
     def read(self) -> OutlookRead:
@@ -274,7 +304,7 @@ class Outlook:
                 for account in self.everyday
                 for standing in (self._standings[account.id],)
             ],
-            known_on=min((self.book.reach[account.id].known for account, _ in self._known), default=None),
+            known_on=self.known_on,
             free=self.free(),
             daily_cents=self.daily_cents,
             curve=self.curve,

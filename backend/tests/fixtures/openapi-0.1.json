@@ -1,6 +1,72 @@
 {
   "components": {
     "schemas": {
+      "OverviewDue": {
+        "description": "A contract that is paid before then.",
+        "properties": {
+          "cents": {
+            "title": "Cents",
+            "type": "integer"
+          },
+          "contract_id": {
+            "title": "Contract Id",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_id",
+          "name",
+          "day",
+          "cents"
+        ],
+        "title": "OverviewDue",
+        "type": "object"
+      },
+      "OverviewFree": {
+        "description": "What the person can still spend until payday, as on the Today page.",
+        "properties": {
+          "cents": {
+            "title": "Cents",
+            "type": "integer"
+          },
+          "known_on": {
+            "format": "date",
+            "title": "Known On",
+            "type": "string"
+          },
+          "per_day_cents": {
+            "title": "Per Day Cents",
+            "type": "integer"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          },
+          "until_payday": {
+            "title": "Until Payday",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cents",
+          "per_day_cents",
+          "until",
+          "until_payday",
+          "known_on"
+        ],
+        "title": "OverviewFree",
+        "type": "object"
+      },
       "OverviewToday": {
         "description": "What another app may show of today. Part of the stable API: fields are only ever added.",
         "properties": {
@@ -9,6 +75,23 @@
             "title": "Date",
             "type": "string"
           },
+          "due": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewDue"
+            },
+            "title": "Due",
+            "type": "array"
+          },
+          "free": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewFree"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "to_review": {
             "title": "To Review",
             "type": "integer"
@@ -16,7 +99,9 @@
         },
         "required": [
           "date",
-          "to_review"
+          "to_review",
+          "free",
+          "due"
         ],
         "title": "OverviewToday",
         "type": "object"
