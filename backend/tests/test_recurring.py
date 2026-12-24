@@ -1,6 +1,8 @@
 from datetime import date, timedelta
 from unittest import TestCase
+from unittest.mock import patch
 
+from app.services import recurring
 from app.services.bank_days import add_months, bank_day, months_between
 from app.services.recurring import Payment, Plan, find, follow
 
@@ -65,6 +67,14 @@ class FindTests(TestCase):
     def test_purchases_are_not_a_contract(self):
         weekly = payments(*((TODAY - timedelta(days=7 * week), -5000 - 37 * week) for week in range(30)))
         self.assertEqual(find(weekly, TODAY, None), [])
+
+    def test_thousands_of_purchases_are_told_from_the_one_contract_among_them(self):
+        """Ten years at one supermarket: whoever tries every purchase as the start of a contract takes minutes."""
+        purchases = [(TODAY - timedelta(days=number // 2), -2000 - number % 700) for number in range(6000)]
+        membership = [(p.day, p.cents) for p in monthly(10, -499, 24)]
+        with patch.object(recurring, "_chain", wraps=recurring._chain) as chain:
+            self.assertEqual(self.one(payments(*purchases, *membership)).cents, -499)
+        self.assertLess(chain.call_count, 100)
 
     def test_two_contracts_with_one_payee(self):
         rows = payments(*((p.day, p.cents) for p in monthly(5, -999) + monthly(5, -999) + monthly(20, -2540)))

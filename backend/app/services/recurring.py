@@ -5,7 +5,8 @@ day. Following it assigns the payments that were made; what stays without one is
 Payments drift: prices rise, a weekend moves the day, the electricity bill is never the same.
 """
 
-from collections.abc import Iterator, Sequence
+from bisect import bisect_left, bisect_right
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from statistics import median_low
@@ -174,14 +175,33 @@ class Track:
         return round(abs(self.cents) * share / self.plan.every)
 
 
+class _Calendar:
+    """Payments sorted by day. A supermarket has thousands of them: whoever asks for a few days must
+    not go through all."""
+
+    def __init__(self, payments: Iterable[Payment]):
+        self.payments = list(payments)
+        self._days = [payment.day for payment in self.payments]
+
+    def between(self, first: date, last: date) -> Sequence[Payment]:
+        return self.payments[bisect_left(self._days, first) : bisect_right(self._days, last)]
+
+
 def _closest(
-    payments: Sequence[Payment], due: date, cents: int, reach: int, others: Sequence[int], strict: bool
+    calendar: _Calendar,
+    taken: Collection[int],
+    due: date,
+    cents: int,
+    reach: int,
+    others: Sequence[int],
+    strict: bool,
 ) -> Payment | None:
+    """`taken`: the ids of payments that belong to another day already."""
     best, rank = None, (0, 0)
-    for payment in payments:
-        apart = abs((payment.day - due).days)
-        if apart > reach:
+    for payment in calendar.between(due - timedelta(days=reach), due + timedelta(days=reach)):
+        if payment.id in taken:
             continue
+        apart = abs((payment.day - due).days)
         fits = _alike(payment.cents, cents) or (not strict and apart <= 6 and _nearly(payment.cents, cents))
         if not fits or any(abs(other - payment.cents) < abs(cents - payment.cents) for other in others):
             continue
@@ -200,15 +220,15 @@ def follow(plan: Plan, payments: Sequence[Payment], others: Sequence[int] = (), 
         return track
     reach = timedelta(days=min(15 * plan.every, 45))
     first, last = payments[0].day - reach, payments[-1].day + reach
-    rest = list(payments)
+    calendar, taken = _Calendar(payments), set()
     # Onwards from the day it was written down, and back from there
     for direction, step in ((1, 0), (-1, -1)):
         cents = plan.cents
         while plan.due(step) <= last if direction == 1 else plan.due(step) >= first:
-            found = _closest(rest, plan.due(step), cents, reach.days, others, strict=False)
+            found = _closest(calendar, taken, plan.due(step), cents, reach.days, others, strict=False)
             if found is not None:
                 track.paid[step] = found
-                rest.remove(found)
+                taken.add(found.id)
                 cents = found.cents
             step += direction
     return track
@@ -220,15 +240,16 @@ class Found:
     payments: tuple[Payment, ...]
 
 
-def _chain(start: Payment, payments: Sequence[Payment], every: int) -> list[Payment]:
+def _chain(start: Payment, calendar: _Calendar, every: int) -> list[Payment]:
     """From the latest payment back, until one is missing. A salary may be far higher once a year."""
-    chain, step, strict = [start], 1, start.cents < 0
+    chain, taken, step, strict = [start], {start.id}, 1, start.cents < 0
     while True:
         due = add_months(start.day, -step * every)
-        found = _closest([p for p in payments if p not in chain], due, chain[-1].cents, _REACH[every], (), strict)
+        found = _closest(calendar, taken, due, chain[-1].cents, _REACH[every], (), strict)
         if found is None:
             return chain
         chain.append(found)
+        taken.add(found.id)
         step += 1
 
 
@@ -243,7 +264,23 @@ def _due_day(chain: Sequence[Payment], every: int) -> date:
     return latest.day + timedelta(days=max(common) if latest.cents > 0 else min(common))
 
 
-def _regular(chain: Sequence[Payment], every: int, rest: Sequence[Payment], contract_like: bool | None) -> bool:
+def _too_many(start: Payment, calendar: _Calendar, every: int) -> bool:
+    """So many similar payments lately that `_regular` refuses any chain from here: no need to look for one.
+
+    Counted are the days that every chain long enough covers, and allowed is what the longest could bear."""
+    least = _AT_LEAST[every]
+    longest = months_between(calendar.payments[0].day, start.day) // every + 2
+    first = add_months(start.day, -(least - 1) * every) + timedelta(days=_REACH[every])
+    alike = set()
+    for payment in reversed(calendar.between(first, start.day)):
+        if _alike(payment.cents, start.cents):
+            alike.add((payment.day, payment.cents))
+            if 3 * (len(alike) - least) > longest:
+                return True
+    return False
+
+
+def _regular(chain: Sequence[Payment], every: int, calendar: _Calendar, contract_like: bool | None) -> bool:
     """Often enough, and not just one of many purchases that happen to be a month apart.
 
     `contract_like`: whether the category speaks for a contract; None if there is none."""
@@ -260,25 +297,28 @@ def _regular(chain: Sequence[Payment], every: int, rest: Sequence[Payment], cont
     own = {(payment.day, payment.cents) for payment in chain}
     first, last = chain[-1].day, chain[0].day
     between = [
-        p for p in rest if (p.day, p.cents) not in own and first <= p.day <= last and _alike(p.cents, chain[0].cents)
+        p for p in calendar.between(first, last) if (p.day, p.cents) not in own and _alike(p.cents, chain[0].cents)
     ]
     return 3 * len(between) <= len(chain)
 
 
 def find(payments: Sequence[Payment], known: date, contract_like: bool | None) -> list[Found]:
     """Regular payments among those of one payee, all in the same direction and sorted by day."""
-    rest, found = list(payments), []
+    calendar, taken, found = _Calendar(payments), set(), []
     for every in INTERVALS:
         running = timedelta(days=_REACH[every]) + GRACE
         for start in reversed(payments):
-            if start not in rest:
+            if start.id in taken:
                 continue
             if add_months(start.day, every) + running < known:
                 break
-            chain = _chain(start, rest, every)
-            if not _regular(chain, every, rest, contract_like):
+            if _too_many(start, calendar, every):
                 continue
-            rest = [payment for payment in rest if payment not in chain]
+            chain = _chain(start, calendar, every)
+            if not _regular(chain, every, calendar, contract_like):
+                continue
+            taken.update(payment.id for payment in chain)
+            calendar = _Calendar(payment for payment in calendar.payments if payment.id not in taken)
             due = _due_day(chain, every)
             plan = Plan(_usual([p.cents for p in reversed(chain)]), every, add_months(due, every, day_of_month(due)))
             found.append(Found(plan, tuple(reversed(chain))))
