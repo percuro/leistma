@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { ClockIcon, PlusIcon, RepeatIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { SettingRow } from '../components/SettingRow';
@@ -50,7 +51,13 @@ export function FixedPage() {
       </div>
       {waiting ?? (
         <>
-          {nothing && <div className="group pad"><p>{f.empty}</p><p className="sub">{f.emptyText}</p></div>}
+          {nothing && (
+            <div className="group pad">
+              <p>{f.empty}</p>
+              <p className="sub">{f.emptyText}</p>
+              {writable.length === 0 && <div><Link className="button primary" to="/wealth?open=new" viewTransition>{t.wealth.add}</Link></div>}
+            </div>
+          )}
           {suggestions.length > 0 && <ul className="group"><SettingRow icon={<RepeatIcon />} title={f.suggested(suggestions.length)} value={f.suggestedText} onOpen={() => show('suggestions')} /></ul>}
           {all.length > 0 && <Overview contracts={all} onOpen={(contract) => show(`contract-${contract.id}`)}>{shared && <SplitCard split={split.data!} onChange={() => show('split')} />}</Overview>}
         </>

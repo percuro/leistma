@@ -25,6 +25,9 @@ async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
     for name, value in STATIC_HEADERS.items():
         response.headers.setdefault(name, value)
+    if request.url.path.startswith("/api/"):
+        # Bookings and balances do not belong into the browser's cache on the disk
+        response.headers.setdefault("Cache-Control", "no-store")
     try:
         https = get_public_url().startswith("https://")
     except Exception:  # noqa: BLE001 - missing config is reported at startup

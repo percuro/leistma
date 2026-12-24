@@ -1150,6 +1150,7 @@ export const en: Messages = {
     email_required: () => 'Please enter your e-mail address.',
     no_email: () => 'This account has no confirmed e-mail address.',
     request_too_large: (p: Params) => `The request is too large (at most ${s(p.max_kb)} KB).`,
+    number_out_of_range: () => 'A number in the request is far too large.',
     length_required: () => 'The request has no length. Please try again in the browser.',
     oidc_disabled: () => 'Logging in through a provider is not set up on this instance.',
     oidc_provider_unavailable: () => 'The login provider cannot be reached right now. Please try again later.',

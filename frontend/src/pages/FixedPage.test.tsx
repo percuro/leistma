@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ACCOUNTS_KEY, CATEGORIES_KEY, CONTRACTS_KEY, SPLIT_KEY } from '../hooks/useMoney';
 import { render, text } from '../test/render';
 import { CATEGORIES, CONTRACT, CONTRACTS, GIRO, INSURANCE, MEMBERS, SALARY, SPLIT } from '../test/money';
-import type { Contracts, Split } from '../lib/types';
+import type { Contracts, MoneyAccount, Split } from '../lib/types';
 import { FixedPage } from './FixedPage';
 
-const page = ({ contracts = {}, split = {}, members = MEMBERS, at = '/fixed' }: { contracts?: Partial<Contracts>; split?: Partial<Split>; members?: typeof MEMBERS; at?: string } = {}) =>
-  render(<FixedPage />, [[ACCOUNTS_KEY, { accounts: [GIRO], members }], [CONTRACTS_KEY, { ...CONTRACTS, ...contracts }], [SPLIT_KEY, { ...SPLIT, ...split }], [CATEGORIES_KEY, CATEGORIES]], { at });
+const page = ({ contracts = {}, split = {}, members = MEMBERS, accounts = [GIRO], at = '/fixed' }: { contracts?: Partial<Contracts>; split?: Partial<Split>; members?: typeof MEMBERS; accounts?: MoneyAccount[]; at?: string } = {}) =>
+  render(<FixedPage />, [[ACCOUNTS_KEY, { accounts, members }], [CONTRACTS_KEY, { ...CONTRACTS, ...contracts }], [SPLIT_KEY, { ...SPLIT, ...split }], [CATEGORIES_KEY, CATEGORIES]], { at });
 
 describe('FixedPage', () => {
   it('sums up a month and shows each contract by the month', () => {
@@ -46,5 +46,10 @@ describe('FixedPage', () => {
     expect(text(page({ contracts: { suggestions: [found] } }))).toContain('Eine regelmäßige Zahlung gefunden Sind das Verträge?');
     expect(text(page({ contracts: { contracts: [] } }))).toContain('Noch keine Verträge');
     expect(text(page({ contracts: { contracts: [SALARY] } }))).not.toContain('Noch keine Verträge');
+  });
+
+  it('leads to the first account, without which there are no contracts', () => {
+    expect(page({ contracts: { contracts: [] }, accounts: [] })).toContain('href="/wealth?open=new"');
+    expect(page({ contracts: { contracts: [] } })).not.toContain('href="/wealth?open=new"');
   });
 });

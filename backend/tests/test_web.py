@@ -47,6 +47,10 @@ class WebTest(unittest.TestCase):
         manifest = self.client.get("/manifest.webmanifest")
         self.assertEqual(manifest.headers["content-type"], "application/manifest+json")
 
+    def test_answers_of_the_api_are_not_kept_by_the_browser(self):
+        for path in ("/api/health", "/api/v1/accounts"):
+            self.assertEqual(self.client.get(path).headers["cache-control"], "no-store")
+
     def test_security_headers(self):
         for path in ("/", "/api/health"):
             headers = self.client.get(path).headers

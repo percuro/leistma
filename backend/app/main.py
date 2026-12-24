@@ -22,6 +22,7 @@ from app.api.routers.overview import router as overview_router
 from app.api.routers.pension import router as pension_router
 from app.api.routers.setup import router as setup_router
 from app.config import APP_NAME, api_docs_enabled
+from app.errors import number_out_of_range
 from app.middleware.body_limit import limit_body
 from app.middleware.csrf import enforce_csrf
 from app.services.auth_service import SESSION_COOKIE_NAME
@@ -36,6 +37,7 @@ app = FastAPI(
     redoc_url="/redoc" if _docs else None,
     openapi_url="/openapi.json" if _docs else None,
 )
+app.add_exception_handler(OverflowError, number_out_of_range)
 app.middleware("http")(enforce_csrf)
 # Registered last, so it runs first: a large body is refused before anything reads it
 app.middleware("http")(limit_body)

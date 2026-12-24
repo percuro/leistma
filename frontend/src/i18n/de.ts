@@ -1156,6 +1156,7 @@ export const de = {
     email_required: () => 'Bitte gib deine E-Mail-Adresse an.',
     no_email: () => 'Dieser Zugang hat keine bestätigte E-Mail-Adresse.',
     request_too_large: (p: Params) => `Die Anfrage ist zu groß (höchstens ${s(p.max_kb)} KB).`,
+    number_out_of_range: () => 'Eine Zahl in der Anfrage ist viel zu groß.',
     length_required: () => 'Die Anfrage hat keine Länge. Bitte im Browser noch einmal versuchen.',
     oidc_disabled: () => 'Die Anmeldung über einen Anbieter ist auf dieser Instanz nicht eingerichtet.',
     oidc_provider_unavailable: () => 'Der Anmelde-Anbieter ist gerade nicht erreichbar. Bitte später nochmal versuchen.',
