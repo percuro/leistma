@@ -11,7 +11,7 @@ async function heading(page: Page) {
 }
 
 /** The sheets of the profile that every instance has. */
-const SETTINGS = ['name', 'language', 'appearance', 'keys', 'password', 'devices', 'log', 'data', 'delete'];
+const SETTINGS = ['name', 'language', 'appearance', 'notifications', 'keys', 'password', 'devices', 'log', 'data', 'delete'];
 
 /** An account with a file and a question; the pages and sheets about money that show them. */
 async function moneyPages(page: Page, request: APIRequestContext) {

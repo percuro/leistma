@@ -33,7 +33,7 @@ export DATABASE_URL=sqlite:///./app.db PUBLIC_URL=http://localhost:5173 DEFAULT_
 ../.venv/bin/uvicorn app.web:application --reload --port 8000   # prints a setup token
 ```
 
-Set `API_DOCS=true` to get the OpenAPI documentation at `http://localhost:8000/api/docs`. To try e-mail without a mail server, set `MAIL_FROM=App <noreply@example.org>` and `MAIL_DIR=/tmp/mail`: every mail lands there as an `.eml` file.
+Set `API_DOCS=true` to get the OpenAPI documentation at `http://localhost:8000/api/docs`. To try e-mail without a mail server, set `MAIL_FROM=App <noreply@example.org>` and `MAIL_DIR=/tmp/mail`: every mail lands there as an `.eml` file. `PUSH_DIR=/tmp/push` does the same for push notifications, as `.json` files.
 
 Tests and checks:
 
@@ -73,7 +73,7 @@ cd e2e && npm ci && npx playwright install chromium webkit
 E2E_BASE_URL=http://localhost:8000 npx playwright test
 ```
 
-The mail tests need an instance that writes its mails to a directory the tests can read: start the container with `-e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail` (the directory writable for the container, e.g. `mkdir -m 777 /tmp/mail`) and set `E2E_MAIL_DIR=/tmp/mail`. Without it they are skipped.
+The mail tests need an instance that writes its mails to a directory the tests can read: start the container with `-e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail` (the directory writable for the container, e.g. `mkdir -m 777 /tmp/mail`) and set `E2E_MAIL_DIR=/tmp/mail`. Without it they are skipped. The same goes for push notifications: `-e PUSH_DIR=/push -v /tmp/push:/push` and `E2E_PUSH_DIR=/tmp/push`.
 
 The tests of the login through a provider (`oidc.spec.ts`) need Dex next to the instance, both on the host network so browser and backend reach the issuer at the same address:
 
@@ -92,7 +92,7 @@ What the specs in `e2e/tests/` cover:
 
 | Spec | What |
 |---|---|
-| `mail` | messages, against an instance that writes them to a directory (see above) |
+| `push`, `mail` | messages, against an instance that writes them to a directory (see above) |
 | `keys` | a key for another app: what it reads, what it cannot, revoking |
 | `accounts`, `settings`, `oidc` | accounts and invitations, the language, the sheets of the settings and their addresses, login through a provider |
 | `design`, `accessibility` | axe on every page and dialog in both schemes, 320 px, chart labels that would collide, focus and titles |

@@ -32,6 +32,7 @@ Automated tests find only part of all problems; see the known limits below.
 
 - The interface is in German and English only.
 - Not yet checked by hand with screen readers (VoiceOver on iPhone and macOS, NVDA on Windows); that happens before 1.0, starting with *Today* and the profile.
+- Push notifications come from the operating system; how they read out depends on it.
 
 ## Reporting a problem
 

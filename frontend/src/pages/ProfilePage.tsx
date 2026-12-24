@@ -4,7 +4,7 @@ import { APP_NAME } from '../app/brand';
 import { AppearanceChoice } from '../components/AppearanceChoice';
 import { useFeedback } from '../components/feedback-context';
 import {
-  ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, KeyIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, ShieldIcon, SlidersIcon,
+  BellIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, KeyIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, ShieldIcon, SlidersIcon,
   TrashIcon, UserIcon,
 } from '../components/Icons';
 import { LegalLinks } from '../components/LegalLinks';
@@ -14,6 +14,7 @@ import { useApiKeys } from '../hooks/useApiKeys';
 import { useCallbackParams } from '../hooks/useCallbackParams';
 import { useDevices } from '../hooks/useDevices';
 import { useMeta } from '../hooks/useMeta';
+import { useNotifications } from '../hooks/useNotifications';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { useOpenSheet, useSheetAfterReturn } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
@@ -26,6 +27,7 @@ import { ApiKeys } from './account/ApiKeys';
 import { DeleteAccount } from './account/DeleteAccount';
 import { Devices } from './account/Devices';
 import { EmailForm } from './account/Email';
+import { Notifications } from './account/Notifications';
 import { PasswordForm } from './account/Password';
 import { LanguageChoice, NameForm } from './account/Personal';
 import { ProviderLink } from './account/SignIn';
@@ -92,8 +94,13 @@ function Personal({ show }: GroupProps) {
 function Connections({ show }: GroupProps) {
   const t = useT();
   const keys = useApiKeys().data;
+  const n = t.notifications;
+  const push = !!useMeta().data?.vapid_public_key;
+  const notified = useNotifications().data;
+  const said = notified && (notified.devices === 0 ? n.nowhere : !notified.this_device ? n.elsewhere : n.here);
   return (
     <SettingGroup title={t.profile.connections}>
+      {push && <SettingRow icon={<BellIcon />} title={n.title} value={said} onOpen={() => show('notifications')} />}
       <SettingRow icon={<KeyIcon />} title={t.apiKeys.title} value={keys && t.apiKeys.count(keys.length)} onOpen={() => show('keys')} />
     </SettingGroup>
   );
@@ -171,6 +178,9 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
       return sheet(p.language, p.languageTitle, <LanguageChoice />);
     case 'appearance':
       return sheet(p.appearance, p.appearanceTitle, <AppearanceChoice label={p.appearance} options={p.appearances} />, { text: p.appearanceHint });
+    case 'notifications':
+      if (!meta?.vapid_public_key) return null;
+      return sheet(t.notifications.title, t.notifications.question, <Notifications />);
     case 'keys':
       return sheet(t.apiKeys.title, t.apiKeys.sheetTitle, <ApiKeys />, { text: t.apiKeys.intro });
     case 'email':

@@ -10,6 +10,7 @@ import { useOidcLabel } from '../hooks/useOidcLabel';
 import { useViaProvider } from '../hooks/useViaProvider';
 import { errorText } from '../lib/api';
 import { openedFromHome } from '../lib/entry';
+import { unsubscribeLocally } from '../lib/push';
 import { loginReturnPath, startOidc } from '../lib/oidc';
 import { LoginPage } from '../pages/LoginPage';
 import { loadChunk } from '../app/lazy';
@@ -40,6 +41,8 @@ export function AppLayout() {
     // Logged out or account deleted: nothing of this person stays on the device
     const onLogout = () => {
       setLastMe(null);
+      // The server ended this device's subscription with the login
+      void unsubscribeLocally();
       // Only the own person (set to nobody right after) and the facts about the instance may stay
       queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== ME_KEY[0] && queryKey[0] !== META_KEY[0] });
     };

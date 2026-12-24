@@ -15,6 +15,7 @@ from app.api.routers.health import router as health_router
 from app.api.routers.imports import router as imports_router
 from app.api.routers.invitations import router as invitations_router
 from app.api.routers.meta import router as meta_router
+from app.api.routers.notifications import router as notifications_router
 from app.api.routers.oidc import router as oidc_router
 from app.api.routers.outlook import router as outlook_router
 from app.api.routers.overview import router as overview_router
@@ -47,6 +48,7 @@ app.include_router(oidc_router, prefix="/v1/auth/oidc", tags=["auth"])
 app.include_router(invitations_router, prefix="/v1/invites", tags=["invitations"])
 protected = [Depends(require_user)]
 app.include_router(account_router, prefix="/v1/account", tags=["account"], dependencies=protected)
+app.include_router(notifications_router, prefix="/v1/account", tags=["notifications"], dependencies=protected)
 app.include_router(accounts_router, prefix="/v1/accounts", tags=["accounts"], dependencies=protected)
 app.include_router(imports_router, prefix="/v1/imports", tags=["imports"], dependencies=protected)
 app.include_router(bookings_router, prefix="/v1/bookings", tags=["bookings"], dependencies=protected)

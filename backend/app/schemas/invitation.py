@@ -91,6 +91,8 @@ class MetaRead(BaseModel):
     links: OperatorLinks
     # E-mail is set up: forgotten password, addresses, links by mail
     mail: bool
+    # Web Push: the key for PushManager.subscribe(); None = push notifications are off
+    vapid_public_key: str | None = None
     # Passwords can be used (PASSWORD_LOGIN), and the OIDC provider if one is set up
     password_login: bool = True
     oidc: OidcMeta | None = None
