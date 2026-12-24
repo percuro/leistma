@@ -12,6 +12,7 @@ from app.models.api_token import ApiToken
 from app.models.invitation import Invitation
 from app.models.money import Balance, Booking, FileImport, MoneyAccount, SortingRule
 from app.models.oidc_state import OidcLoginState
+from app.models.pension import PensionProfile, PensionProvision, PensionScenario, PensionStatement
 from app.models.planning import Contract, PlanningSettings
 from app.models.push import SentNotification
 from app.models.user import AUTH_OIDC, NO_PASSWORD, ROLE_USER, OidcIdentity, User
@@ -24,6 +25,7 @@ from app.services.devices import describe_user_agent
 from app.services.login_rate_limiter import login_rate_limiter
 from app.services.notification_service import export_rows as notification_export
 from app.services.outlook_service import forget_accounts
+from app.services.pension_service import forget_person
 from app.services.sorting import resort_iban
 
 EXPORT_FORMAT = "account-export/1"
@@ -180,6 +182,7 @@ class AccountService:
         self.db.execute(delete(SortingRule).where(SortingRule.owner_id == user.id))
         resort_iban(self.db, *ibans)
         self.db.execute(delete(PlanningSettings).where(PlanningSettings.user_id == user.id))
+        forget_person(self.db, user.id)
         self.db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
         self.db.execute(delete(SentNotification).where(SentNotification.user_id == user.id))
         # The push subscriptions go with the sessions
@@ -252,6 +255,7 @@ class AccountService:
                 )
             ],
             "planning": _row_export(planning) if (planning := self.db.get(PlanningSettings, uid)) else None,
+            "pension": _pension_export(self.db, uid),
             "notifications": notification_export(self.db, user),
             "security_log": security_log.export_rows(self.db, user),
         }
@@ -274,6 +278,21 @@ def _money_export(db: Session, account: MoneyAccount) -> dict:
             for booking in rows(Booking, Booking.booked_on, Booking.id)
         ],
         "contracts": [_row_export(contract) for contract in rows(Contract, Contract.id)],
+    }
+
+
+def _pension_export(db: Session, user_id: int) -> dict:
+    def rows(model) -> list[dict]:
+        return [
+            _row_export(row) for row in db.scalars(select(model).where(model.user_id == user_id).order_by(model.id))
+        ]
+
+    profile = db.get(PensionProfile, user_id)
+    return {
+        "profile": _row_export(profile) if profile else None,
+        "statements": rows(PensionStatement),
+        "provisions": rows(PensionProvision),
+        "scenarios": rows(PensionScenario),
     }
 
 

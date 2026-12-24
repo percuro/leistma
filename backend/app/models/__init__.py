@@ -11,6 +11,7 @@ from app.models.money import (
     Trade,
 )
 from app.models.oidc_state import OidcLoginState
+from app.models.pension import PensionProfile, PensionProvision, PensionScenario, PensionStatement
 from app.models.planning import Contract, CostSplit, PlanningSettings
 from app.models.push import InstanceKey, PushSubscription, SentNotification
 from app.models.security_event import SecurityEvent
@@ -30,6 +31,10 @@ __all__ = [
     "OidcIdentity",
     "OidcLoginState",
     "OwnCategory",
+    "PensionProfile",
+    "PensionProvision",
+    "PensionScenario",
+    "PensionStatement",
     "PlanningSettings",
     "PushSubscription",
     "SecurityEvent",

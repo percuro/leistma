@@ -1,0 +1,274 @@
+{
+ "about": "Four invented people, worked out a second time from the law and docs/pension.md alone, without knowing the app's code. Law of 2027 with 42.52 euros a point; euros a month in today's money.",
+ "today": "2027-01-03",
+ "law_year": 2027,
+ "point_value": 42.52,
+ "people": [
+  {
+   "id": "B1",
+   "birth": "1984-05-12",
+   "status": "pensioner",
+   "children_born": [
+    2015
+   ],
+   "gets_child_allowance": false,
+   "church": 0,
+   "letter": {
+    "points": 17.5,
+    "on": "2025-12-31",
+    "income": 58000,
+    "insured_since": 2004
+   },
+   "savings": 45000,
+   "saving_a_month": 300,
+   "contracts": [
+    {
+     "kind": "company",
+     "from_age": 67,
+     "amount": 250,
+     "increase": 0.01
+    },
+    {
+     "kind": "riester",
+     "from_age": 67,
+     "capital": 9000,
+     "a_month": 60
+    }
+   ],
+   "what_if": [],
+   "ages": [
+    63,
+    67
+   ]
+  },
+  {
+   "id": "B2",
+   "birth": "1962-08-20",
+   "status": "voluntary",
+   "children_born": [],
+   "gets_child_allowance": false,
+   "church": 0.09,
+   "letter": {
+    "points": 31.2,
+    "on": "2025-12-31",
+    "income": 120000,
+    "insured_since": 2000
+   },
+   "savings": 400000,
+   "saving_a_month": 1000,
+   "contracts": [
+    {
+     "kind": "basis",
+     "from_age": 67,
+     "amount": 600,
+     "increase": 0
+    },
+    {
+     "kind": "private",
+     "from_age": 65,
+     "amount": 350,
+     "increase": 0
+    }
+   ],
+   "what_if": [],
+   "ages": [
+    65,
+    66,
+    70
+   ]
+  },
+  {
+   "id": "B3",
+   "birth": "1990-10-01",
+   "status": "private",
+   "premium": 700,
+   "children_born": [
+    2018,
+    2022
+   ],
+   "gets_child_allowance": true,
+   "church": 0,
+   "letter": {
+    "points": 9.0,
+    "on": "2025-12-31",
+    "income": 47000,
+    "insured_since": null
+   },
+   "savings": 60000,
+   "saving_a_month": 250,
+   "contracts": [
+    {
+     "kind": "new_subsidised_contract",
+     "from_age": 65,
+     "capital": 0,
+     "a_month": 150
+    },
+    {
+     "kind": "other",
+     "from_age": 65,
+     "amount": 120
+    }
+   ],
+   "what_if": [
+    {
+     "kind": "part_time",
+     "from_year": 2029,
+     "months": 36,
+     "part_of_income": 0.5,
+     "saving_change": -100
+    },
+    {
+     "kind": "parental_leave",
+     "from_year": 2028,
+     "months": 12,
+     "counts_for_this_person": true,
+     "saving_change": -250
+    },
+    {
+     "kind": "house",
+     "from_year": 2033,
+     "equity": 50000,
+     "saving_change": -100
+    }
+   ],
+   "ages": [
+    65,
+    67
+   ]
+  },
+  {
+   "id": "B4",
+   "birth": "1985-01-15",
+   "status": "pensioner",
+   "children_born": [
+    2012
+   ],
+   "gets_child_allowance": true,
+   "church": 0,
+   "letter": {
+    "points": 20.0,
+    "on": "2026-12-31",
+    "income": 45000,
+    "insured_since": 2003
+   },
+   "savings": 0,
+   "saving_a_month": 0,
+   "contracts": [
+    {
+     "kind": "civil_service",
+     "from_age": 67,
+     "amount": 180
+    },
+    {
+     "kind": "riester",
+     "from_age": 62,
+     "capital": 5000,
+     "a_month": 40
+    },
+    {
+     "kind": "new_subsidised_contract",
+     "from_age": 65,
+     "capital": 0,
+     "a_month": 60
+    }
+   ],
+   "what_if": [],
+   "ages": [
+    62,
+    65
+   ]
+  }
+ ],
+ "results": {
+  "B1-63-low": {
+   "amount": 1397.5,
+   "points": 40.739,
+   "savings": 118500
+  },
+  "B1-63-high": {
+   "amount": 2133.4,
+   "points": 40.739,
+   "savings": 181466
+  },
+  "B1-67-low": {
+   "amount": 1707.7,
+   "points": 45.079,
+   "savings": 132900
+  },
+  "B1-67-high": {
+   "amount": 2658.5,
+   "points": 45.079,
+   "savings": 219025
+  },
+  "B2-65-low": {
+   "amount": 2586.0,
+   "points": 34.511,
+   "savings": 408000
+  },
+  "B2-65-high": {
+   "amount": 3160.2,
+   "points": 34.511,
+   "savings": 415873
+  },
+  "B2-66-low": {
+   "amount": 2749.3,
+   "points": 36.498,
+   "savings": 420000
+  },
+  "B2-66-high": {
+   "amount": 3397.3,
+   "points": 36.498,
+   "savings": 440266
+  },
+  "B2-70-low": {
+   "amount": 3470.2,
+   "points": 44.446,
+   "savings": 468000
+  },
+  "B2-70-high": {
+   "amount": 4441.6,
+   "points": 44.446,
+   "savings": 545224
+  },
+  "B3-65-low": {
+   "amount": 792.5,
+   "points": 35.96,
+   "savings": 61655
+  },
+  "B3-65-high": {
+   "amount": 1817.8,
+   "points": 35.96,
+   "savings": 119335
+  },
+  "B3-67-low": {
+   "amount": 961.4,
+   "points": 37.718,
+   "savings": 65255
+  },
+  "B3-67-high": {
+   "amount": 2078.0,
+   "points": 37.718,
+   "savings": 130160
+  },
+  "B4-62-low": {
+   "amount": -236.5,
+   "points": 36.908,
+   "savings": 0
+  },
+  "B4-62-high": {
+   "amount": -176.7,
+   "points": 36.908,
+   "savings": 0
+  },
+  "B4-65-low": {
+   "amount": 1247.7,
+   "points": 39.433,
+   "savings": 0
+  },
+  "B4-65-high": {
+   "amount": 1605.7,
+   "points": 39.433,
+   "savings": 0
+  }
+ }
+}

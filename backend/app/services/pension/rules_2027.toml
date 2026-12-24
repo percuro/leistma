@@ -1,0 +1,27 @@
+# 2027: only what changes against rules_2026.toml.
+#
+# - The value of a point changes on 1 July 2027; the new one comes with the ordinance of early summer.
+# - The income tax tariff is the one of 2026: the reform (BT-Drs. 21/8235) was a draft when this was written.
+# - The care reform passed the Bundesrat on 18 December 2026; its publication was not checked yet.
+
+year = 2027
+as_of = "2026-12-24"
+
+[statutory]
+sources = ["rwbestv_2026", "svrv_2027", "sgb6_70", "sgb6_77"]
+average_earnings = 53452
+ceiling = 106200
+
+[insurance]
+sources = ["svrv_2027", "sgb5_223", "sgb5_226", "sgb5_240", "sgb5_241", "sgb5_243", "sgb5_249a", "sgb6_106", "bmg_242a"]
+ceiling = 6375
+reference_amount = 4130
+
+[insurance.care]
+sources = ["pnog", "sgb11_59"]
+rate = 0.036
+childless = 0.009
+
+[sources]
+svrv_2027 = { cite = "Sozialversicherungsrechengrößen-Verordnung 2027 (BR-Drs. 576/26)", url = "https://dserver.bundestag.de/brd/2026/0576-26.pdf" }
+pnog = { cite = "Pflegeneuordnungsgesetz (BR-Drs. 727/26)", url = "https://dserver.bundestag.de/brd/2026/0727-26.pdf" }

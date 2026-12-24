@@ -2,7 +2,7 @@
 
 Revision ID: 0001
 Revises: 
-Create Date: 2026-12-24 03:21:16.481422
+Create Date: 2026-12-24 04:21:37.927217
 
 """
 from typing import Sequence, Union
@@ -136,6 +136,78 @@ def upgrade() -> None:
     )
     with op.batch_alter_table('oidc_identities', schema=None) as batch_op:
         batch_op.create_index(batch_op.f('ix_oidc_identities_user_id'), ['user_id'], unique=True)
+
+    op.create_table('pension_profiles',
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('born_on', sa.Date(), nullable=True),
+    sa.Column('need_cents', sa.Integer(), nullable=True),
+    sa.Column('wish_age', sa.Integer(), nullable=True),
+    sa.Column('insured_since', sa.Integer(), nullable=True),
+    sa.Column('insurance', sa.String(length=12), server_default='pensioner', nullable=False),
+    sa.Column('premium_cents', sa.Integer(), nullable=True),
+    sa.Column('children', sa.JSON(), server_default='[]', nullable=False),
+    sa.Column('gets_child_allowance', sa.Boolean(), server_default='0', nullable=False),
+    sa.Column('church_tax', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('accounts', sa.JSON(), nullable=True),
+    sa.Column('saving_cents', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('is_shared', sa.Boolean(), server_default='0', nullable=False),
+    sa.Column('prices_bp', sa.Integer(), nullable=True),
+    sa.Column('return_low_bp', sa.Integer(), nullable=True),
+    sa.Column('return_high_bp', sa.Integer(), nullable=True),
+    sa.Column('adjustment_low_bp', sa.Integer(), nullable=True),
+    sa.Column('adjustment_high_bp', sa.Integer(), nullable=True),
+    sa.Column('last_age', sa.Integer(), nullable=True),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('user_id')
+    )
+    op.create_table('pension_provisions',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('name', sa.String(length=80), nullable=False),
+    sa.Column('kind', sa.String(length=16), nullable=False),
+    sa.Column('from_age', sa.Integer(), nullable=False),
+    sa.Column('amount_cents', sa.Integer(), nullable=True),
+    sa.Column('increase_bp', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('capital_cents', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('monthly_cents', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('stated_year', sa.Integer(), nullable=True),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    with op.batch_alter_table('pension_provisions', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_pension_provisions_user_id'), ['user_id'], unique=False)
+
+    op.create_table('pension_scenarios',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('kind', sa.String(length=16), nullable=False),
+    sa.Column('from_year', sa.Integer(), nullable=False),
+    sa.Column('months', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('income_percent', sa.Integer(), server_default='50', nullable=False),
+    sa.Column('is_credited', sa.Boolean(), server_default='1', nullable=False),
+    sa.Column('saving_change_cents', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('equity_cents', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('relief_cents', sa.Integer(), server_default='0', nullable=False),
+    sa.Column('is_active', sa.Boolean(), server_default='0', nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    with op.batch_alter_table('pension_scenarios', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_pension_scenarios_user_id'), ['user_id'], unique=False)
+
+    op.create_table('pension_statements',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('stated_on', sa.Date(), nullable=False),
+    sa.Column('points', sa.Integer(), nullable=False),
+    sa.Column('income_cents', sa.Integer(), nullable=False),
+    sa.Column('promised_cents', sa.Integer(), nullable=True),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('user_id', 'stated_on', name='uq_pension_statement_day')
+    )
+    with op.batch_alter_table('pension_statements', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_pension_statements_user_id'), ['user_id'], unique=False)
 
     op.create_table('planning_settings',
     sa.Column('user_id', sa.Integer(), nullable=False),
@@ -434,6 +506,19 @@ def downgrade() -> None:
 
     op.drop_table('security_events')
     op.drop_table('planning_settings')
+    with op.batch_alter_table('pension_statements', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_pension_statements_user_id'))
+
+    op.drop_table('pension_statements')
+    with op.batch_alter_table('pension_scenarios', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_pension_scenarios_user_id'))
+
+    op.drop_table('pension_scenarios')
+    with op.batch_alter_table('pension_provisions', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_pension_provisions_user_id'))
+
+    op.drop_table('pension_provisions')
+    op.drop_table('pension_profiles')
     with op.batch_alter_table('oidc_identities', schema=None) as batch_op:
         batch_op.drop_index(batch_op.f('ix_oidc_identities_user_id'))
 

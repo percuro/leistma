@@ -19,6 +19,7 @@ from app.api.routers.notifications import router as notifications_router
 from app.api.routers.oidc import router as oidc_router
 from app.api.routers.outlook import router as outlook_router
 from app.api.routers.overview import router as overview_router
+from app.api.routers.pension import router as pension_router
 from app.api.routers.setup import router as setup_router
 from app.config import APP_NAME, api_docs_enabled
 from app.middleware.body_limit import limit_body
@@ -55,6 +56,7 @@ app.include_router(bookings_router, prefix="/v1/bookings", tags=["bookings"], de
 app.include_router(categories_router, prefix="/v1", tags=["categories"], dependencies=protected)
 app.include_router(contracts_router, prefix="/v1/contracts", tags=["contracts"], dependencies=protected)
 app.include_router(outlook_router, prefix="/v1", tags=["outlook"], dependencies=protected)
+app.include_router(pension_router, prefix="/v1/pension", tags=["pension"], dependencies=protected)
 app.include_router(admin_router, prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 app.include_router(overview_router, prefix="/v1/overview", tags=["overview"], dependencies=protected)
 

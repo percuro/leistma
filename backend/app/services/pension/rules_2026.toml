@@ -1,0 +1,235 @@
+# What the law says about a pension in Germany, 2026: ages, points, taxes, health and care insurance, allowances.
+#
+# Amounts in euros. Every section names the texts its numbers come from; they are listed at the end.
+# A later year has its own file, which holds only what changes (rules_2027.toml). How the numbers are used,
+# and what is left out on purpose: docs/pension.md.
+
+year = 2026
+as_of = "2026-12-24"
+
+# ---------- Statutory pension ----------
+
+[statutory]
+sources = ["rwbestv_2026", "sgb6_a1", "sgb6_a2", "sgb6_70", "sgb6_77"]
+# One point is worth so much a month, from 1 July of the year
+point_value = 42.52
+# Provisional average earnings and the ceiling, a year
+average_earnings = 51944
+ceiling = 101400
+# Part of the pension lost for each month before the regular age, gained for each month after it
+early_per_month = 0.003
+late_per_month = 0.005
+
+[statutory.children]
+sources = ["sgb6_56", "sgb6_70"]
+points_per_month = 0.0833
+months = 36
+
+[ages]
+sources = ["sgb6_35", "sgb6_36", "sgb6_38", "sgb6_235", "sgb6_236", "sgb6_236b"]
+# Earliest start with 35 insured years, with a deduction
+long_insured = 63
+long_insured_years = 35
+very_long_insured_years = 45
+# Years and months, for everybody born in 1964 or later
+regular = [67, 0]
+very_long_insured = [65, 0]
+
+[ages.regular_by_birth_year]
+1956 = [65, 10]
+1957 = [65, 11]
+1958 = [66, 0]
+1959 = [66, 2]
+1960 = [66, 4]
+1961 = [66, 6]
+1962 = [66, 8]
+1963 = [66, 10]
+
+[ages.very_long_insured_by_birth_year]
+1956 = [63, 8]
+1957 = [63, 10]
+1958 = [64, 0]
+1959 = [64, 2]
+1960 = [64, 4]
+1961 = [64, 6]
+1962 = [64, 8]
+1963 = [64, 10]
+
+# ---------- Taxes ----------
+
+[tax]
+sources = ["estg_9a", "estg_10c"]
+# Flat amounts for expenses of a pension and for special expenses, a year
+pension_expenses = 102
+special_expenses = 36
+
+[tax.tariff]
+sources = ["estg_32a"]
+free = 12348
+# up to this income: (a * y + b) * y + c, with y = (income - from) / 10000
+zones = [
+  { from = 12348, to = 17799, a = 914.51, b = 1400, c = 0 },
+  { from = 17799, to = 69878, a = 173.10, b = 2397, c = 1034.87 },
+]
+# above: rate * income - less
+rates = [
+  { to = 277825, rate = 0.42, less = 11135.63 },
+  { rate = 0.45, less = 19470.38 },
+]
+
+[tax.solidarity]
+sources = ["solzg_3", "solzg_4"]
+free_tax = 20350
+rate = 0.055
+# Never more than this part of the tax above the free amount
+cap = 0.119
+
+# Taxable part of a statutory or basis pension, by the year it starts: fixed in euros from then on
+[tax.pension_share]
+sources = ["estg_22"]
+year = 2023
+share = 0.825
+step = 0.005
+
+# Taxable part of a private pension, by the age at its start
+[tax.annuity_share]
+sources = ["estg_22"]
+50 = 0.30
+51 = 0.29
+52 = 0.29
+53 = 0.28
+54 = 0.27
+55 = 0.26
+56 = 0.26
+57 = 0.25
+58 = 0.24
+59 = 0.23
+60 = 0.22
+61 = 0.22
+62 = 0.21
+63 = 0.20
+64 = 0.19
+65 = 0.18
+66 = 0.18
+67 = 0.17
+68 = 0.16
+69 = 0.15
+70 = 0.15
+71 = 0.14
+72 = 0.13
+73 = 0.13
+74 = 0.12
+75 = 0.11
+
+[tax.capital]
+sources = ["estg_20", "estg_32d", "invstg_20"]
+rate = 0.25
+allowance = 1000
+# Tax-free part of what an equity fund earns
+fund_free = 0.30
+
+# ---------- Health and care insurance ----------
+
+[insurance]
+sources = ["sgb5_223", "sgb5_226", "sgb5_240", "sgb5_241", "sgb5_243", "sgb5_249a", "sgb6_106", "bmg_242a"]
+# A month
+ceiling = 5812.50
+reference_amount = 3955
+general_rate = 0.146
+reduced_rate = 0.14
+extra_rate = 0.029
+# Of the reference amount: free on company pensions, and the least a voluntary member pays for
+company_free = 0.05
+least_income = 0.3333333333
+
+[insurance.care]
+sources = ["sgb11_55", "sgb11_59"]
+rate = 0.036
+childless = 0.006
+
+# ---------- Saving with allowances ----------
+
+# Riester contracts concluded before 2027
+[riester]
+sources = ["estg_84", "estg_85", "estg_86", "estg_10a"]
+basic = 175
+child_born_before_2008 = 185
+child = 300
+# Own payment for the full allowance: this part of the income a year before, less the allowances
+own_share = 0.04
+own_most = 2100
+own_least = 60
+earliest_age = 62
+
+# Contracts from 2027; once there is one, its rules count for the older ones too
+[savings_plan]
+sources = ["avrefg"]
+from_year = 2027
+# So much of the own payments: up to the first amount, and from there up to the second
+steps = [
+  { to = 360, share = 0.5 },
+  { to = 1800, share = 0.25 },
+]
+child_most = 300
+own_least = 120
+most_paid = 6840
+earliest_age = 65
+latest_age = 70
+
+[children]
+sources = ["estg_85"]
+# The child allowance is counted up to the year in which a child turns this old; in training it can be longer
+allowance_until_age = 18
+
+# ---------- What usually is assumed ----------
+
+[assumptions]
+# An open guess, to be changed by everybody: the pension report expects 2.8 % a year until 2040 for the middle case
+sources = ["rvb_2026"]
+prices = 0.02
+return_low = 0.02
+return_high = 0.05
+adjustment_low = 0.01
+adjustment_high = 0.02
+last_age = 95
+
+# ---------- Sources ----------
+
+[sources]
+rwbestv_2026 = { cite = "Rentenwertbestimmungsverordnung 2026", url = "https://www.gesetze-im-internet.de/rwbestv_2026/" }
+sgb6_a1 = { cite = "SGB VI, Anlage 1", url = "https://www.gesetze-im-internet.de/sgb_6/anlage_1.html" }
+sgb6_a2 = { cite = "SGB VI, Anlage 2", url = "https://www.gesetze-im-internet.de/sgb_6/anlage_2.html" }
+sgb6_35 = { cite = "§ 35 SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__35.html" }
+sgb6_36 = { cite = "§ 36 SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__36.html" }
+sgb6_38 = { cite = "§ 38 SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__38.html" }
+sgb6_56 = { cite = "§ 56 SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__56.html" }
+sgb6_70 = { cite = "§ 70 SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__70.html" }
+sgb6_77 = { cite = "§ 77 SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__77.html" }
+sgb6_106 = { cite = "§ 106 SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__106.html" }
+sgb6_235 = { cite = "§ 235 SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__235.html" }
+sgb6_236 = { cite = "§ 236 SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__236.html" }
+sgb6_236b = { cite = "§ 236b SGB VI", url = "https://www.gesetze-im-internet.de/sgb_6/__236b.html" }
+estg_9a = { cite = "§ 9a EStG", url = "https://www.gesetze-im-internet.de/estg/__9a.html" }
+estg_10a = { cite = "§ 10a EStG", url = "https://www.gesetze-im-internet.de/estg/__10a.html" }
+estg_10c = { cite = "§ 10c EStG", url = "https://www.gesetze-im-internet.de/estg/__10c.html" }
+estg_20 = { cite = "§ 20 EStG", url = "https://www.gesetze-im-internet.de/estg/__20.html" }
+estg_22 = { cite = "§ 22 EStG", url = "https://www.gesetze-im-internet.de/estg/__22.html" }
+estg_32a = { cite = "§ 32a EStG", url = "https://www.gesetze-im-internet.de/estg/__32a.html" }
+estg_32d = { cite = "§ 32d EStG", url = "https://www.gesetze-im-internet.de/estg/__32d.html" }
+estg_84 = { cite = "§ 84 EStG", url = "https://www.gesetze-im-internet.de/estg/__84.html" }
+estg_85 = { cite = "§ 85 EStG", url = "https://www.gesetze-im-internet.de/estg/__85.html" }
+estg_86 = { cite = "§ 86 EStG", url = "https://www.gesetze-im-internet.de/estg/__86.html" }
+invstg_20 = { cite = "§ 20 InvStG", url = "https://www.gesetze-im-internet.de/invstg_2018/__20.html" }
+solzg_3 = { cite = "§ 3 SolzG", url = "https://www.gesetze-im-internet.de/solzg_1995/__3.html" }
+solzg_4 = { cite = "§ 4 SolzG", url = "https://www.gesetze-im-internet.de/solzg_1995/__4.html" }
+sgb5_223 = { cite = "§ 223 SGB V", url = "https://www.gesetze-im-internet.de/sgb_5/__223.html" }
+sgb5_226 = { cite = "§ 226 SGB V", url = "https://www.gesetze-im-internet.de/sgb_5/__226.html" }
+sgb5_240 = { cite = "§ 240 SGB V", url = "https://www.gesetze-im-internet.de/sgb_5/__240.html" }
+sgb5_241 = { cite = "§ 241 SGB V", url = "https://www.gesetze-im-internet.de/sgb_5/__241.html" }
+sgb5_243 = { cite = "§ 243 SGB V", url = "https://www.gesetze-im-internet.de/sgb_5/__243.html" }
+sgb5_249a = { cite = "§ 249a SGB V", url = "https://www.gesetze-im-internet.de/sgb_5/__249a.html" }
+sgb11_55 = { cite = "§ 55 SGB XI", url = "https://www.gesetze-im-internet.de/sgb_11/__55.html" }
+sgb11_59 = { cite = "§ 59 SGB XI", url = "https://www.gesetze-im-internet.de/sgb_11/__59.html" }
+bmg_242a = { cite = "BMG: durchschnittlicher Zusatzbeitragssatz", url = "https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt" }
+avrefg = { cite = "Altersvorsorgereformgesetz (BR-Drs. 206/26)", url = "https://dserver.bundestag.de/brd/2026/0206-26.pdf" }
+rvb_2026 = { cite = "Rentenversicherungsbericht 2026", url = "https://www.bundesregierung.de/breg-de/aktuelles/rentenversicherungsbericht-2026-2461526" }

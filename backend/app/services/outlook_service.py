@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.models.money import MoneyAccount
+from app.models.pension import PensionProfile
 from app.models.planning import ELSEWHERE, ON_THE_ACCOUNT, PlanningSettings
 from app.models.user import User
 from app.schemas.planning import (
@@ -304,12 +305,16 @@ class Outlook:
 def forget_accounts(db: Session, account_ids: Iterable[int]) -> None:
     """The database may give the number of a deleted account to the next one."""
     gone = set(account_ids)
-    for settings in db.scalars(select(PlanningSettings)):
-        for name in ("everyday_accounts", "emergency_accounts"):
-            chosen = getattr(settings, name)
-            if chosen is not None and gone & set(chosen):
-                # Without any of the chosen ones left, the default ones count again
-                setattr(settings, name, [account_id for account_id in chosen if account_id not in gone] or None)
+    for model, names in (
+        (PlanningSettings, ("everyday_accounts", "emergency_accounts")),
+        (PensionProfile, ("accounts",)),
+    ):
+        for row in db.scalars(select(model)):
+            for name in names:
+                chosen = getattr(row, name)
+                if chosen is not None and gone & set(chosen):
+                    # Without any of the chosen ones left, the default ones count again
+                    setattr(row, name, [account_id for account_id in chosen if account_id not in gone] or None)
 
 
 def change_settings(db: Session, user: User, data: OutlookSettingsUpdate) -> None:
