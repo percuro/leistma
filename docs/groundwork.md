@@ -1,5 +1,7 @@
 # Vorarbeit: Bankversuch (F0, 23.12.2026)
 
+**Ruht seit dem 24.12.2026.** Buchungen kommen bis auf Weiteres nur aus Dateien (CAMT, CSV). Das Skript und diese Notizen bleiben für später.
+
 Notizen und Entscheidungen von vor der App, auf Deutsch.
 
 ## Die Frage
@@ -70,4 +72,4 @@ Quellen: <https://enablebanking.com/docs/api/reference/>, <https://enablebanking
 
 ## Ergebnis des Versuchs
 
-Noch offen.
+Nicht gelaufen, zurückgestellt.
