@@ -59,10 +59,10 @@ class WebTest(unittest.TestCase):
             self.assertEqual(headers["permissions-policy"], "camera=(), microphone=(), geolocation=()")
 
     def test_the_access_log_holds_no_keys(self):
-        args = ("127.0.0.1", "GET", "/api/v1/plan/calendar.ics?key=ak_secret&lang=de", "1.1", 200)
+        args = ("127.0.0.1", "GET", "/api/v1/auth/oidc/callback?code=secret&lang=de", "1.1", 200)
         record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d', args, None)
         self.assertTrue(HideSecrets().filter(record))
-        self.assertIn("calendar.ics?key=…&lang=de", record.getMessage())
+        self.assertIn("callback?code=…&lang=de", record.getMessage())
         self.assertIn(True, [isinstance(f, HideSecrets) for f in logging.getLogger("uvicorn.access").filters])
 
     def test_mounted_api_requires_csrf_header(self):

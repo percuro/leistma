@@ -59,8 +59,8 @@ def signup_invite(to: str, locale: str, inviter: str, url: str, expires_at: date
             f"""
 Hallo,
 
-{inviter} lädt dich zu {APP_NAME} ein, einem Trainingstagebuch: deine Aktivitäten
-von Garmin, der Verlauf und die laufende Woche auf einen Blick.
+{inviter} lädt dich zu {APP_NAME} ein: was bis zum Gehalt frei ist, was auf euch
+zukommt und ob es im Alter reicht. Deine Konten sieht nur, wen du lässt.
 
 Mit diesem Link legst du dein Konto an:
 
@@ -78,8 +78,8 @@ Wenn du damit nichts anfangen kannst, ignoriere diese Nachricht einfach.
         f"""
 Hello,
 
-{inviter} invites you to {APP_NAME}, a training log: your activities from Garmin,
-the history and the running week at a glance.
+{inviter} invites you to {APP_NAME}, the household's money: what is left until
+payday, what is due and whether it will do in old age. You choose who sees your accounts.
 
 Use this link to create your account:
 

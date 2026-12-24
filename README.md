@@ -4,9 +4,35 @@
 
 A small, self-hosted money planner for a household. It answers three questions: What is left until payday? What is coming up? Will it be enough in old age?
 
-> Status: **groundwork**. There is no app yet, only a probe that finds out what one's own banks give (`spike/bank_probe.py`) and the notes on it, in German: [docs/groundwork.md](docs/groundwork.md).
+> Status: **being built**, not released yet. Accounts, bookings, files from the bank and the wealth over time work; the rest follows.
 
-leistma only reads. It never transfers money and gives no advice on products.
+- **Files instead of a bank login.** Read in exports of DKB, N26, Trade Republic or any other bank ([how](docs/imports.md)). Files may overlap; nothing is booked twice and nothing is left out silently.
+- **Private first.** Everyone has their own login. Each account is private, shows only its balance, or is shared; the server enforces it.
+- **Sorts by itself**, with rules you can read and what it learned from you. No booking leaves your server.
+- **Only reads.** leistma never transfers money, gives no advice on products, and does not judge what you spend.
+- Works on the phone as an app on the home screen, light and dark, in German and English.
+
+## Run it
+
+```bash
+cp .env.example .env      # set PUBLIC_URL
+docker compose up -d --build
+docker compose logs app   # the setup token for the first account
+```
+
+A TLS reverse proxy belongs in front: [docs/self-hosting.md](docs/self-hosting.md).
+
+## Documentation
+
+| | |
+|---|---|
+| [Self-hosting](docs/self-hosting.md) | Installation, updates, backups, accounts |
+| [Configuration](docs/configuration.md) | All settings |
+| [Login through your own provider](docs/oidc.md) | OpenID Connect |
+| [Reading in files](docs/imports.md) | Formats, duplicates, categories, what others see |
+| [Keys for other apps](docs/api.md) | The part of the API that is stable |
+| [Development](docs/development.md) | Structure, tests |
+| [Design language](docs/design-language.md) · [Accessibility](docs/accessibility.md) | |
 
 ## License
 

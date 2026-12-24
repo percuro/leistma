@@ -5,7 +5,7 @@ import type { Me } from '../lib/types';
 import { ME_KEY, useMe } from '../hooks/useMe';
 import { SessionContext } from '../hooks/useSession';
 import { useSetupStatus } from '../hooks/useSetupStatus';
-import { useMeta } from '../hooks/useMeta';
+import { META_KEY, useMeta } from '../hooks/useMeta';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { useViaProvider } from '../hooks/useViaProvider';
 import { errorText } from '../lib/api';
@@ -17,10 +17,9 @@ import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
-import { CalendarIcon, ChartIcon, ChevronLeftIcon, HeartIcon, SunIcon, UserIcon } from './Icons';
+import { ChevronLeftIcon, ListIcon, RepeatIcon, UserIcon } from './Icons';
+import { CoinsIcon, SunsetIcon, WalletIcon } from './MoneyIcons';
 import { BrandMark } from './BrandMark';
-import { GARMIN_KEY, useFreshTraining } from '../hooks/useGarmin';
-import { TRAINING_KEY } from '../hooks/useTraining';
 
 // Shown once in the life of an instance, before its first account: its own chunk
 const SetupPage = lazy(() => loadChunk(() => import('../pages/SetupPage')).then((m) => ({ default: m.SetupPage })));
@@ -41,8 +40,8 @@ export function AppLayout() {
     // Logged out or account deleted: nothing of this person stays on the device
     const onLogout = () => {
       setLastMe(null);
-      queryClient.removeQueries({ queryKey: TRAINING_KEY });
-      queryClient.removeQueries({ queryKey: GARMIN_KEY });
+      // Only the own person (set to nobody right after) and the facts about the instance may stay
+      queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== ME_KEY[0] && queryKey[0] !== META_KEY[0] });
     };
     window.addEventListener('app:unauthorized', onUnauthorized);
     window.addEventListener('app:logout', onLogout);
@@ -140,7 +139,7 @@ function PassThrough({ notice }: { notice?: string }) {
 }
 
 // Made of panes: these pages take the room of a wide window
-const BROAD = ['/', '/plan', '/plan/review', '/history', '/recovery', '/recovery/dna'];
+const BROAD = ['/', '/bookings', '/fixed', '/wealth', '/pension'];
 // Two columns of rows
 const WIDE = ['/profile', '/admin'];
 
@@ -150,7 +149,6 @@ function SignedIn({ me }: { me: Me }) {
   const t = useT();
   const { pathname } = useLocation();
   usePageChange();
-  useFreshTraining();
 
   return (
     <SessionContext.Provider value={me}>
@@ -176,18 +174,19 @@ function SignedIn({ me }: { me: Me }) {
 }
 
 /**
- * The places of the training log: today, the plan, everything done before, and
- * how the person is.
+ * The places of the household's money: today, the bookings, the fixed costs, the
+ * wealth and the pension.
  * At the bottom on a phone (where the thumb is), in the top bar in a wide window.
  */
 function Places() {
   const t = useT();
   return (
     <nav className="appnav" aria-label={t.nav.pages}>
-      <Place to="/" icon={<SunIcon />}>{t.nav.today}</Place>
-      <Place to="/plan" icon={<CalendarIcon />}>{t.nav.plan}</Place>
-      <Place to="/history" icon={<ChartIcon />}>{t.nav.history}</Place>
-      <Place to="/recovery" icon={<HeartIcon />}>{t.nav.recovery}</Place>
+      <Place to="/" icon={<WalletIcon />}>{t.nav.today}</Place>
+      <Place to="/bookings" icon={<ListIcon />}>{t.nav.bookings}</Place>
+      <Place to="/fixed" icon={<RepeatIcon />}>{t.nav.fixed}</Place>
+      <Place to="/wealth" icon={<CoinsIcon />}>{t.nav.wealth}</Place>
+      <Place to="/pension" icon={<SunsetIcon />}>{t.nav.pension}</Place>
     </nav>
   );
 }
@@ -240,7 +239,7 @@ function usePageChange() {
     const main = document.getElementById('content');
     if (!main) return;
     const update = () => {
-      // data-title: a shorter name than the heading itself (the date on Today)
+      // data-title: a shorter name than the heading itself, where a page has a long one
       const h1 = main.querySelector('h1');
       const heading = (h1?.dataset.title ?? h1?.textContent)?.trim();
       const title = heading ? `${heading} · ${APP_NAME}` : APP_NAME;

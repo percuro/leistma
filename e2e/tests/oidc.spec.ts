@@ -77,19 +77,19 @@ test.describe('login through OIDC (Dex)', () => {
   test('opened from another app with ?via=provider, it logs in at the provider at once', async ({ browser, request }) => {
     const joined = await joinWithDex(browser, request, 'anna@example.org');
     // Signed in already: the parameter just leaves the address
-    await joined.page.goto('/history?via=provider');
-    await expect(joined.page).toHaveURL(/\/history$/);
-    await expect(joined.page.getByRole('heading', { name: 'Verlauf' })).toBeVisible();
+    await joined.page.goto('/bookings?via=provider');
+    await expect(joined.page).toHaveURL(/\/bookings$/);
+    await expect(joined.page.getByRole('heading', { name: 'Buchungen' })).toBeVisible();
     await joined.context.close();
 
     // A new device without a session: straight to the provider, then back to the same page; the
     // way back to vorzimma survives the trip to the provider
     const { context, page } = await anonymousPage(browser);
-    await page.goto('/history?via=provider&from=home');
+    await page.goto('/bookings?via=provider&from=home');
     await atDex(page);
     await dexLogin(page, 'anna@example.org');
-    await expect(page).toHaveURL(/\/history$/);
-    await expect(page.getByRole('heading', { name: 'Verlauf' })).toBeVisible();
+    await expect(page).toHaveURL(/\/bookings$/);
+    await expect(page.getByRole('heading', { name: 'Buchungen' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Zurück zu vorzimma' })).toHaveAttribute('href', 'https://home.example.org');
     await context.close();
 
@@ -110,8 +110,8 @@ test.describe('login through OIDC (Dex)', () => {
     const back = page.getByRole('link', { name: 'Zurück zu vorzimma' });
     await expect(back).toHaveAttribute('href', 'https://home.example.org');
     // It stays while the tab stays in the app
-    await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Verlauf' }).click();
-    await expect(page).toHaveURL(/\/history$/);
+    await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Buchungen' }).click();
+    await expect(page).toHaveURL(/\/bookings$/);
     await expect(back).toBeVisible();
 
     // Opened on its own, in another tab: no way back

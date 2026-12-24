@@ -6,7 +6,7 @@ interface TileProps {
   icon: ReactNode;
   /** The page with the details; the whole tile opens it */
   to?: string;
-  /** The name of that link: "Trainingszeit diese Woche: zum Verlauf" */
+  /** The name of that link: "Fixkosten diesen Monat: zur Liste" */
   opens?: string;
   /** The place in the row of tiles that rise one after the other */
   order: number;

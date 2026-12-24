@@ -1,24 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { anonymousPage, APP_NAME, axeViolations, GARMIN, openSetting, withPlan, withTraining } from './helpers';
+import { anonymousPage, APP_NAME, axeViolations, openSetting } from './helpers';
 
-/** The pages of the signed-in app; with the stand-in for Garmin a new and an old activity among them. */
-async function pagesOf(page: Page) {
-  const pages = ['/', '/history', '/history?span=12w', '/history?span=year', '/profile', '/admin'];
-  if (!GARMIN) return pages;
-  await withTraining(page.request);
-  const session = await withPlan(page.request);
-  const rows = async (before: string) =>
-    ((await (await page.request.get(`/api/v1/activities?limit=100${before}`)).json()) as { activities: { id: number; type_key: string }[]; next_before: string | null });
-  const first = await rows('');
-  let last = first;
-  while (last.next_before) last = await rows(`&before=${encodeURIComponent(last.next_before)}`);
-  const ride = first.activities.find((entry) => entry.type_key === 'indoor_cycling')!;
-  return [
-    ...pages, `/activities/${ride.id}`, `/activities/${last.activities.at(-1)!.id}`,
-    '/plan', `/plan/sessions/${session}`, '/plan/setup', '/plan/review', '/recovery', '/recovery/dna', '/recovery/dna?span=12w', '/history/galaxy',
-    '/plan/setup/goal', '/plan/setup/means', '/plan/setup/time', '/plan/setup/thresholds',
-  ];
-}
+/** The pages of the signed-in app: the five places, the profile and the administration. */
+const PAGES = ['/', '/bookings', '/fixed', '/wealth', '/pension', '/profile', '/admin'];
 
 async function open(page: Page, path: string) {
   await page.goto(path);
@@ -31,11 +15,8 @@ for (const scheme of ['light', 'dark'] as const) {
     test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     const found: string[] = [];
-    for (const path of await pagesOf(page)) {
+    for (const path of PAGES) {
       await open(page, path);
-      // The table with the numbers of twelve columns
-      const table = page.getByText('Als Tabelle');
-      if (await table.count()) await table.click();
       found.push(...(await axeViolations(page, path)));
     }
     const anonymous = await anonymousPage(browser);
@@ -50,7 +31,7 @@ for (const scheme of ['light', 'dark'] as const) {
 test('every page fits a window 320 px wide without scrolling sideways', async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of await pagesOf(page)) {
+  for (const path of PAGES) {
     await open(page, path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
@@ -74,8 +55,8 @@ test('the window title follows the page, the navigation follows the width', asyn
   await expect(page).toHaveTitle(`Heute · ${APP_NAME}`);
   await open(page, '/profile');
   await expect(page).toHaveTitle(`Profil · ${APP_NAME}`);
-  await open(page, '/history');
-  await expect(page).toHaveTitle(`Verlauf · ${APP_NAME}`);
+  await open(page, '/bookings');
+  await expect(page).toHaveTitle(`Buchungen · ${APP_NAME}`);
 
   const places = page.getByRole('navigation', { name: 'Seiten' });
   const position = () => places.evaluate((element) => getComputedStyle(element).position);
@@ -87,7 +68,7 @@ test('the window title follows the page, the navigation follows the width', asyn
   const bar = (await places.boundingBox())!;
   expect(bar.y).toBeGreaterThan(844 / 2);
   expect(bar.y + bar.height).toBeGreaterThan(800);
-  await expect(places.getByRole('link')).toHaveText(['Heute', 'Plan', 'Verlauf', 'Erholung']);
+  await expect(places.getByRole('link')).toHaveText(['Heute', 'Buchungen', 'Fixkosten', 'Vermögen', 'Vorsorge']);
   await expect(places.getByRole('link', { name: 'Heute' })).toHaveAttribute('aria-current', 'page');
   // Light or dark by choice, on this device: also after a reload
   const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -108,14 +89,13 @@ test('the window title follows the page, the navigation follows the width', asyn
 // E2E_SHOTS=<folder>: pictures of every place, light and dark, wide and on a phone, to look at by hand
 test('pictures', async ({ page }) => {
   const folder = process.env.E2E_SHOTS;
-  test.skip(!folder || !GARMIN, 'E2E_SHOTS is not set');
+  test.skip(!folder, 'E2E_SHOTS is not set');
   test.setTimeout(180_000);
-  const pages = await pagesOf(page);
   const name = (path: string) => (path === '/' ? 'today' : path.slice(1).replace(/\W+/g, '-'));
   for (const [view, width, scheme] of [['wide', 1100, 'light'], ['phone', 390, 'light'], ['phone-dark', 390, 'dark']] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-    for (const path of pages) {
+    for (const path of PAGES) {
       await open(page, path);
       await page.screenshot({ path: `${folder}/${test.info().project.name}-${name(path)}-${view}.png`, fullPage: true });
     }

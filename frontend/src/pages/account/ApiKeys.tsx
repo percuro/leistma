@@ -9,7 +9,7 @@ import { useT } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
 import type { ApiKey, ApiKeyCreated } from '../../lib/types';
 
-/** Keys for other apps (a start page, a shortcut): read the training days, nothing else. */
+/** Keys for other apps (a start page, a shortcut): read what the household's overview shows, nothing else. */
 export function ApiKeys() {
   const t = useT();
   const k = t.apiKeys;

@@ -1,15 +1,13 @@
 # Configuration
 
-All settings are environment variables (for Docker Compose: the `.env` file next to `compose.yaml`). Only `PUBLIC_URL` and `SECRETS_KEY` are required.
+All settings are environment variables (for Docker Compose: the `.env` file next to `compose.yaml`). Only `PUBLIC_URL` is required.
 
 An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `yes`/`no` or `1`/`0`; numbers are whole numbers above 0. Any other value stops the start with a message naming the variable (see `docker compose logs app`), so a typo never turns a protection off silently.
 
 | Variable | Default | Description |
 |---|---|---|
-| `PUBLIC_URL` | – (required) | Address users open, e.g. `https://training.example.org`. Must not contain a path. It is the only origin allowed to make changes (CSRF protection), it decides whether cookies are `Secure`, and invitation links are built from it. |
-| `SECRETS_KEY` | – (required) | Encrypts the Garmin keys in the database: 32 random bytes in url-safe base64, created with `openssl rand -base64 32 \| tr '+/' '-_'`. Keep a copy apart from the backup of `/data`: a backup without it holds the keys only as unreadable text, and with a new one everybody has to enter their Garmin key again (the app says so). The activities themselves are not encrypted. See [Garmin](garmin.md). |
-| `SECRETS_KEY_FILE` | – | Read `SECRETS_KEY` from a file instead (e.g. a Docker secret). |
-| `DEFAULT_TIMEZONE` | `UTC` | IANA time zone that defines "today" and with it the running week and the days read from Garmin, e.g. `Europe/Vienna` or `America/New_York`. The server clock (usually UTC in containers) is never used for this. |
+| `PUBLIC_URL` | – (required) | Address users open, e.g. `https://money.example.org`. Must not contain a path. It is the only origin allowed to make changes (CSRF protection), it decides whether cookies are `Secure`, and invitation links are built from it. |
+| `DEFAULT_TIMEZONE` | `UTC` | IANA time zone that defines "today", e.g. `Europe/Vienna` or `America/New_York`. The server clock (usually UTC in containers) is never used for this. |
 | `DATABASE_URL` | `sqlite:////data/app.db` | SQLite database file. Keep it on the `/data` volume. Other databases are not supported. |
 | `SESSION_IDLE_MINUTES` | `43200` (30 days) | A login expires after this much inactivity. Long on purpose: the home-screen web app on iOS has its own cookie storage, and frequent logins would get in the way of a quick look. |
 | `SESSION_ABSOLUTE_HOURS` | `2160` (90 days) | Maximum lifetime of a login. |
@@ -25,14 +23,13 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `VORZIMMA_URL` | – | The household's overview (vorzimma), e.g. `https://home.example.org`. A tab that vorzimma opened shows a link back to it in the top bar; see [Opened from another app](oidc.md#opened-from-another-app-viaprovider). |
 | `OIDC_ISSUER` | – (off) | Login through your own OpenID Connect provider (Authelia, Authentik, Pocket ID, Keycloak, …), in addition to passwords or instead of them. With `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (or `OIDC_CLIENT_SECRET_FILE`), `OIDC_SCOPES`, `OIDC_LABEL` and `OIDC_AUTO_CREATE`; see [Login through your own provider](oidc.md). |
 | `PASSWORD_LOGIN` | `on` | `off`: no passwords; accounts log in, register and are set up only through the provider. Needs `OIDC_ISSUER`. |
-| `MAIL_FROM` | – | Sender of e-mails, e.g. `rennma <noreply@example.org>`. E-mail is optional and off unless `MAIL_FROM` and `SMTP_HOST` are set; see [E-mail](#e-mail). |
+| `MAIL_FROM` | – | Sender of e-mails, e.g. `leistma <noreply@example.org>`. E-mail is optional and off unless `MAIL_FROM` and `SMTP_HOST` are set; see [E-mail](#e-mail). |
 | `SMTP_HOST` | – | Mail server that accepts the mails for delivery (your provider's SMTP relay). |
 | `SMTP_PORT` | `587` (`465` with `tls`, `25` with `none`) | Port of the mail server. |
 | `SMTP_SECURITY` | `starttls` | `starttls` (port 587), `tls` (implicit TLS, port 465) or `none` (only for a relay on the same host). |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | – | Login at the mail server, if it needs one. |
 | `SMTP_PASSWORD_FILE` | – | Read the password from a file instead (e.g. a Docker secret); wins over `SMTP_PASSWORD`. |
 | `MAIL_DIR` | – | Development and tests: write each mail as an `.eml` file into this directory instead of sending it. |
-| `GARMIN_URL` | Garmin's own address | Tests only: where Garmin's Personal API is asked instead. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`. |
 | `API_DOCS` | `false` | `true` serves the OpenAPI documentation at `/api/docs`. Meant for development. |
 | `FRONTEND_DIST` | `/app/frontend` in the image | Directory with the built frontend. Unset: API only (development with Vite). |
@@ -49,14 +46,14 @@ Without e-mail everything works with links that admins copy and pass on. With `M
 Mails are plain text in the recipient's language, sent after the response; a failure is logged without the address. Test the setup by requesting a confirmation link for your own address in the profile.
 
 ```env
-MAIL_FROM=rennma <noreply@training.example.org>
+MAIL_FROM=leistma <noreply@money.example.org>
 SMTP_HOST=smtp.example.org
-SMTP_USERNAME=noreply@training.example.org
+SMTP_USERNAME=noreply@money.example.org
 SMTP_PASSWORD=…
 ```
 
 ## Limits
 
-- Run exactly **one** instance with **one** worker process. State such as the first-run setup token and the login rate limits lives in memory, and SQLite is not meant for several writers across containers. The import from Garmin runs inside this process.
-- The app must be served at the root of its own (sub)domain; serving under a path like `/training` is not supported.
+- Run exactly **one** instance with **one** worker process. State such as the first-run setup token and the login rate limits lives in memory, and SQLite is not meant for several writers across containers.
+- The app must be served at the root of its own (sub)domain; serving under a path like `/money` is not supported.
 - A request body may be at most 64 KB and must come with a `Content-Length` (browsers, curl and reverse proxies send one). A larger body is refused with 413, one sent in chunks without a length with 411.

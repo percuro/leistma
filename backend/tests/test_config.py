@@ -16,8 +16,6 @@ class ConfigTest(unittest.TestCase):
             "CSRF_PROTECTION": "",
             "DEFAULT_TIMEZONE": "",
             "TOMORROW_FROM_HOUR": "",
-            "SECRETS_KEY": "dGVzdC1rZXktb2YtMzItYnl0ZXMtZm9yLWZlcm5ldCE=",
-            "SECRETS_KEY_FILE": "",
         }
         base.update(values)
         return mock.patch.dict(os.environ, base)
@@ -121,23 +119,6 @@ class ConfigTest(unittest.TestCase):
         with self.env(COOKIE_SAMESITE="Strict", SESSION_ABSOLUTE_HOURS="12"):
             self.assertEqual(config.get_cookie_samesite(), "strict")
             self.assertEqual(config.get_session_absolute_hours(), 12)
-
-    def test_secrets_key(self):
-        """The key for the apps' keys is required, 32 bytes in url-safe base64, or read from a file."""
-        good = "dGVzdC1rZXktb2YtMzItYnl0ZXMtZm9yLWZlcm5ldCE="
-        for bad in ("", "kurz", "dGVzdA==", "nicht base64 ✓"):
-            with self.subTest(value=bad), self.env(PUBLIC_URL="https://home.example.org", SECRETS_KEY=bad):
-                with self.assertRaises(config.ConfigError) as caught:
-                    config.validate()
-                self.assertIn("SECRETS_KEY", str(caught.exception))
-                self.assertIn("openssl rand", str(caught.exception))
-        with tempfile.TemporaryDirectory() as folder:
-            key_file = Path(folder) / "secrets-key"
-            key_file.write_text(good + "\n", encoding="utf-8")
-            with self.env(SECRETS_KEY="", SECRETS_KEY_FILE=str(key_file)):
-                self.assertEqual(config.get_secrets_key(), good.encode("ascii"))
-            with self.env(SECRETS_KEY_FILE=str(key_file) + "-missing"), self.assertRaises(config.ConfigError):
-                config.get_secrets_key()
 
 
 if __name__ == "__main__":

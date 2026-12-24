@@ -3,7 +3,7 @@
 The name is in one file: [`brand.json`](../brand.json) at the top of the repository.
 
 ```json
-{ "name": "rennma", "shortName": "rennma", "slug": "rennma" }
+{ "name": "leistma", "shortName": "leistma", "slug": "leistma" }
 ```
 
 - `name` is what the interface, the window title, the web app manifest and the e-mails say.
@@ -14,8 +14,8 @@ The interface reads the file when it is built (`frontend/src/app/brand.ts`), the
 
 What else says the name, for a fork or a white-label instance:
 
-1. Texts: `README.md`, `CHANGELOG.md`, `docs/` and the comments in `compose.yaml` and `.env.example`. `git grep -il rennma` lists them.
-2. The local image name `rennma:local` in `compose.yaml` and `docs/self-hosting.md`.
+1. Texts: `README.md`, `CHANGELOG.md`, `docs/` and the comments in `compose.yaml` and `.env.example`. `git grep -il leistma` lists them.
+2. The local image name `leistma:local` in `compose.yaml` and `docs/self-hosting.md`.
 3. Package names in `frontend/package.json` and `e2e/package.json` (cosmetic).
 4. Contact address in `COMMERCIAL.md`.
 5. For a different look: the colours in `frontend/src/styles/theme.css` (and the two bar colours in `brand.ts`), the app icon `frontend/src/app/icon.svg` (then `node scripts/icons.mjs`) and the mark in `frontend/src/components/BrandMark.tsx`.

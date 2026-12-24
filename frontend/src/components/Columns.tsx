@@ -1,21 +1,19 @@
 import type { CSSProperties } from 'react';
-import type { SportGroup } from '../lib/types';
-import { useT } from '../i18n';
-import { GROUPS, SERIES, seriesStyle } from './series';
+import { seriesStyle, type Series } from './series';
 
 export interface Column {
   key: string;
-  /** Below the column: "Mo", "49" */
+  /** Below the column: "Dez", "63" */
   axis: string;
   /** The end of a longer word below it, left out where twelve do not fit side by side: "D" + "ez" */
   axisRest?: string;
   /** Above it; left out where it would repeat what the text beside the chart says */
   value?: string;
-  /** The running day, week or month */
+  /** The running month or year */
   now?: boolean;
-  /** The column in words, for screen readers and on hovering: "Montag, 14. Dezember: Schwimmen 0:45" */
+  /** The column in words, for screen readers and on hovering: "Dezember 2026: Fixkosten 1.450 €" */
   words: string;
-  parts: { value: number; group?: SportGroup; quiet?: boolean }[];
+  parts: { value: number; series?: Series; quiet?: boolean }[];
   /** What it was to be: a dashed outline behind the column */
   target?: number;
 }
@@ -24,7 +22,7 @@ export interface Column {
 const GAPS = '10px';
 
 /**
- * Columns from one baseline, stacked by group of sports. The marks are hidden from screen readers,
+ * Columns from one baseline, stacked by series. The marks are hidden from screen readers,
  * which get every column as a sentence instead.
  */
 export function Columns({ columns, plot = '6rem', label }: { columns: Column[]; plot?: string; label: string }) {
@@ -41,9 +39,9 @@ export function Columns({ columns, plot = '6rem', label }: { columns: Column[]; 
               {!!column.target && <i className="target" style={{ '--v': column.target } as CSSProperties} />}
               {column.parts.filter((part) => part.value > 0).map((part, index) => (
                 <i
-                  key={part.group ?? index}
-                  className={part.quiet ? 'quiet' : part.group && !SERIES[part.group] ? 'other' : undefined}
-                  style={{ ...(part.group && seriesStyle(part.group)), '--v': part.value } as CSSProperties}
+                  key={part.series ?? index}
+                  className={part.quiet ? 'quiet' : part.series === 'other' ? 'other' : undefined}
+                  style={{ ...(part.series && seriesStyle(part.series)), '--v': part.value } as CSSProperties}
                 />
               ))}
             </div>
@@ -55,14 +53,12 @@ export function Columns({ columns, plot = '6rem', label }: { columns: Column[]; 
   );
 }
 
-/** What the colours stand for; only the groups that are in the chart. */
-export function Legend({ groups }: { groups: Iterable<SportGroup> }) {
-  const t = useT();
-  const shown = new Set(groups);
+/** What the colours stand for; the caller names only the series that are in the chart. */
+export function Legend({ entries }: { entries: { series: Series; label: string }[] }) {
   return (
     <ul className="legend">
-      {GROUPS.filter((group) => shown.has(group)).map((group) => (
-        <li key={group}><i className={SERIES[group] ? undefined : 'other'} style={seriesStyle(group)} />{t.sports.groups[group]}</li>
+      {entries.map(({ series, label }) => (
+        <li key={series}><i className={series === 'other' ? 'other' : undefined} style={seriesStyle(series)} />{label}</li>
       ))}
     </ul>
   );

@@ -16,9 +16,9 @@ Only the latest release receives security fixes. Updating is a `docker compose u
 - Login through an OpenID Connect provider accepts only asymmetrically signed ID tokens and links accounts by issuer and subject, never by e-mail address (see [docs/oidc.md](docs/oidc.md)).
 - Rate limits and the first-run setup token are kept in memory; run a single instance (see [docs/configuration.md](docs/configuration.md#limits)).
 - Logins, failed attempts, blocks and changes to accounts are kept in a security log for `SECURITY_LOG_DAYS` (default 180), with IP addresses only shortened and only for failed attempts and blocks (see [docs/self-hosting.md](docs/self-hosting.md#security-log)).
-- Garmin keys and their tokens are stored encrypted with `SECRETS_KEY` (Fernet), never sent back to a browser and never written to a log; a person sees only the last four characters of their own (see [docs/garmin.md](docs/garmin.md)).
-- Activities are stored in the clear on the `/data` volume and are part of every backup. They are health data: encrypt backups. Where an activity started and its title are not stored.
-- Everybody can read only their own activities; admins of the instance have no view of them in the app. Whoever has access to the server can read the database.
-- The server asks only Garmin's address, one request a second.
+- Bookings, balances and IBANs are stored in the clear on the `/data` volume and are part of every backup: encrypt backups. Whoever has access to the server can read the database.
+- Each account is private, shows only its balance, or is shared; the server decides that for every answer, also for sums, counts and suggestions. Admins of the instance have no view of private accounts in the app. What the household can still find out about each other is listed in [docs/imports.md](docs/imports.md#what-others-in-the-household-can-find-out).
+- Files from the bank are read in memory and not kept; what is stored of a line is the booking it makes or may make, or, if it could not be read, its text. XML is read without external entities, and size and number of lines are limited.
+- leistma holds no bank login and makes no requests to banks. Outgoing connections go only to the OpenID Connect provider and the mail server, if they are set up.
 - Settings are checked strictly at startup: an unknown value for a switch such as `CSRF_PROTECTION` stops the start instead of meaning "off".
 - There are no published images yet; build the image from this repository.

@@ -5,8 +5,9 @@ Thanks for your interest! Bug reports, ideas and pull requests are welcome.
 ## Before you start
 
 - For larger changes, open an issue or discussion first so we can agree on the approach.
-- The product idea is deliberately focused: what did I train, and later what is next, quick on a phone. It is a log for the person who trains, not a social network, and it never writes to Garmin. Ask in an issue before building something large.
-- **Never add real training data**, neither as test data nor in a screenshot: use the stand-in for Garmin (`e2e/stubs/garmin.py`).
+- The product idea is deliberately focused: what is left until payday, what is coming up, and whether it will be enough in old age. leistma only reads; it never transfers money, recommends no products and does not judge. Ask in an issue before building something large.
+- **Never add real bookings**, neither as test data nor in a screenshot: use the invented files in `backend/tests/bank_files.py`.
+- No code copied from other importers and no data under a licence that rules out commercial use; describe a file format in your own words and name the source.
 - Read [docs/development.md](docs/development.md) to set up the backend, frontend and tests.
 
 ## Pull requests

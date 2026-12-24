@@ -11,7 +11,7 @@ describe('parseHashParams', () => {
 
 describe('loginReturnPath', () => {
   it('comes back to this page only when it is a plain path', () => {
-    expect(loginReturnPath('/activities/7')).toBe('/activities/7');
+    expect(loginReturnPath('/bookings/7')).toBe('/bookings/7');
     expect(loginReturnPath('/')).toBe('/');
     expect(loginReturnPath('//evil.example')).toBe('/');
     expect(loginReturnPath('/\\evil.example')).toBe('/');

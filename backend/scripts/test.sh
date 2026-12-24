@@ -2,7 +2,7 @@
 # Every backend test, one process per module and as many at a time as there are processors.
 #
 #   scripts/test.sh                      all of them
-#   scripts/test.sh garmin_sync history  only tests/test_garmin_sync.py and tests/test_history.py
+#   scripts/test.sh imports accounts     only tests/test_imports.py and tests/test_accounts.py
 #
 # Shows the output of the modules that failed and how many tests ran.
 set -euo pipefail

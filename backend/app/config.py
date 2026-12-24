@@ -4,7 +4,6 @@ Only PUBLIC_URL is required in production; everything else has a safe default.
 See docs/configuration.md for the full reference.
 """
 
-import base64
 import json
 import logging
 import os
@@ -80,10 +79,10 @@ def get_database_url() -> str:
 
 
 def get_public_url() -> str:
-    """External base URL, e.g. https://training.example.org (no path)."""
+    """External base URL, e.g. https://money.example.org (no path)."""
     value = _env("PUBLIC_URL").rstrip("/")
     if not value:
-        raise ConfigError("PUBLIC_URL is not set, e.g. PUBLIC_URL=https://training.example.org")
+        raise ConfigError("PUBLIC_URL is not set, e.g. PUBLIC_URL=https://money.example.org")
     parts = urlsplit(value)
     if parts.scheme not in {"http", "https"} or not parts.netloc:
         raise ConfigError(f"PUBLIC_URL must start with http:// or https:// (got {value!r})")
@@ -334,38 +333,6 @@ def mail_enabled() -> bool:
     return get_mail_settings() is not None
 
 
-def get_secrets_key() -> bytes:
-    """The key that encrypts the Garmin keys in the database (Fernet: 32 random bytes, url-safe
-    base64). From SECRETS_KEY or the file in SECRETS_KEY_FILE; it is not stored with the data, so
-    a copy of the database alone does not give the keys away."""
-    value = os.getenv("SECRETS_KEY", "").strip()
-    key_file = os.getenv("SECRETS_KEY_FILE", "").strip()
-    if key_file:
-        try:
-            value = Path(key_file).read_text(encoding="utf-8").strip()
-        except OSError as exc:
-            raise ConfigError(f"SECRETS_KEY_FILE cannot be read: {exc}") from exc
-    if not value:
-        raise ConfigError("SECRETS_KEY is not set; create one with: openssl rand -base64 32 | tr '+/' '-_'")
-    try:
-        key = base64.urlsafe_b64decode(value.encode("ascii"))
-    except (ValueError, UnicodeEncodeError) as exc:
-        raise ConfigError(
-            "SECRETS_KEY is not url-safe base64; create one with: openssl rand -base64 32 | tr '+/' '-_'"
-        ) from exc
-    if len(key) != 32:
-        raise ConfigError("SECRETS_KEY must be 32 bytes; create one with: openssl rand -base64 32 | tr '+/' '-_'")
-    return value.encode("ascii")
-
-
-GARMIN_URL = "https://personal.connectapi.garmin.com"
-
-
-def get_garmin_url() -> str:
-    """Garmin's Personal API; another address only for tests (GARMIN_URL)."""
-    return (_optional_url("GARMIN_URL") or GARMIN_URL).rstrip("/")
-
-
 def validate() -> None:
     """Fail fast at startup with a readable message instead of on the first request."""
     get_public_url()
@@ -379,10 +346,8 @@ def validate() -> None:
     get_security_log_days()
     password_login_enabled()
     get_default_timezone()
-    get_garmin_url()
     get_registration_mode()
     get_operator_links()
     get_vorzimma_url()
     get_mail_settings()
-    get_secrets_key()
     _validate_oidc()

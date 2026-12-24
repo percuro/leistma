@@ -1,4 +1,4 @@
-"""Keys for other apps: read the owner's training days, and nothing else."""
+"""Keys for other apps: read the owner's overview, and nothing else."""
 
 import re
 import unittest
@@ -72,7 +72,7 @@ class TokenTest(UsersSetupMixin, unittest.TestCase):
         mounted = TestClient(create_application())
         headers = {"Authorization": f"Bearer {token['token']}"}
         self.assertEqual(mounted.get(f"/api{TODAY}", headers=headers).status_code, 200)
-        self.assertEqual(code(mounted.get("/api/v1/today", headers=headers)), "token_not_allowed")
+        self.assertEqual(code(mounted.get("/api/v1/accounts", headers=headers)), "token_not_allowed")
 
     def test_only_listed_routes_are_reachable_with_a_key(self):
         token = self.make()
@@ -91,7 +91,7 @@ class TokenTest(UsersSetupMixin, unittest.TestCase):
                 self.assertEqual(response.status_code, 403, (method, template, response.text))
                 self.assertIn(code(response), REFUSED, (method, template))
 
-    def test_never_the_account_the_garmin_key_or_the_keys(self):
+    def test_never_the_login_the_money_or_the_keys(self):
         token = self.make()
         for method, path in (
             ("GET", "/v1/auth/me"),
@@ -99,9 +99,9 @@ class TokenTest(UsersSetupMixin, unittest.TestCase):
             ("GET", "/v1/account/tokens"),
             ("POST", "/v1/account/tokens"),
             ("GET", "/v1/account/export.json"),
-            ("GET", "/v1/garmin"),
-            ("PUT", "/v1/garmin/key"),
-            ("GET", "/v1/activities"),
+            ("GET", "/v1/accounts"),
+            ("POST", "/v1/accounts/1/imports"),
+            ("GET", "/v1/bookings"),
             ("GET", "/v1/admin/users"),
         ):
             response = self.call(token, method, path, json={})
@@ -142,7 +142,7 @@ class TokenTest(UsersSetupMixin, unittest.TestCase):
         self.assertEqual(response.json()["username"], "sam")
         # And the browser rules for changes stay: without the CSRF header, a cookie request is refused
         browser = TestClient(app, cookies=self.sam.cookies)
-        refused = browser.post("/v1/garmin/sync", headers={"Authorization": f"Bearer {token['token']}"})
+        refused = browser.post("/v1/bookings/1/restore", headers={"Authorization": f"Bearer {token['token']}"})
         self.assertEqual(refused.status_code, 403)
 
     def test_a_key_in_the_address_is_not_read_here(self):

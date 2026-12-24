@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { anonymousPage, APP_NAME, axeViolations, closeSheet, GARMIN, joinByInvite, openSetting, sheet, withTraining } from './helpers';
+import { anonymousPage, APP_NAME, axeViolations, closeSheet, joinByInvite, openSetting, sheet } from './helpers';
 
 // design.spec.ts scans every page as it loads; this covers what appears after a click, the
 // administration, the pages without an account, the English interface and the change of page.
@@ -10,7 +10,7 @@ async function heading(page: Page) {
 }
 
 /** The sheets of the profile that every instance has. */
-const SETTINGS = ['name', 'language', 'appearance', 'garmin', 'keys', 'password', 'devices', 'log', 'data', 'delete'];
+const SETTINGS = ['name', 'language', 'appearance', 'keys', 'password', 'devices', 'log', 'data', 'delete'];
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`administration, forms and dialogs without violations in the ${scheme} scheme`, async ({ browser, page, request }) => {
@@ -18,8 +18,6 @@ for (const scheme of ['light', 'dark'] as const) {
     test.setTimeout(150_000);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     const found: string[] = [];
-    if (GARMIN) await withTraining(request);
-
     // The sheets of the administration: a person with a new link, the invitation, the log
     const other = await joinByInvite(browser, request, 'Mika');
     await other.context.close();
@@ -44,7 +42,6 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.goto(`/profile?open=${name}`);
       await expect(sheet(page)).toBeVisible();
       await page.waitForLoadState('networkidle');
-      if (name === 'garmin' && GARMIN) await sheet(page).getByRole('button', { name: 'Neuer Schlüssel' }).click();
       if (name === 'keys') await sheet(page).getByRole('button', { name: 'Neuen Schlüssel erstellen' }).click();
       found.push(...(await axeViolations(page, `/profile ${name}`)));
     }
@@ -101,11 +98,10 @@ test('the administration and the pages without an account fit 320 px', async ({ 
 });
 
 test('the English interface without violations', async ({ page, request }) => {
-  if (GARMIN) await withTraining(request);
   expect((await request.patch('/api/v1/auth/me', { data: { locale: 'en' } })).status()).toBe(200);
   try {
     const found: string[] = [];
-    for (const path of ['/', '/history', '/profile', '/admin']) {
+    for (const path of ['/', '/bookings', '/fixed', '/wealth', '/pension', '/profile', '/admin']) {
       await page.goto(path);
       await heading(page);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -137,7 +133,7 @@ test('after a change of page the focus is at the content and the page is announc
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.getElementById('content')?.contains(document.activeElement))).toBe(true);
 
-  // Back to Today: announced by its short name, not the date
+  // Back to Today
   await page.getByRole('link', { name: APP_NAME }).click();
   await expect(page.locator('#page-announcer')).toHaveText('Heute');
 });

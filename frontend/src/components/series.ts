@@ -1,17 +1,10 @@
 import type { CSSProperties } from 'react';
-import type { SportGroup } from '../lib/types';
 
-/** The colour of each group in every chart, always the same one; null = hatched (design language, "Diagrammfarben"). */
-export const SERIES: Record<SportGroup, string | null> = {
-  swim: '--series-1',
-  bike: '--series-2',
-  run: '--series-3',
-  strength: '--series-4',
-  other: null,
-};
+/**
+ * The colour of a part in a chart: --series-1 to -4, always taken in that order; 'other' is hatched
+ * (design language, "Diagrammfarben").
+ */
+export type Series = 1 | 2 | 3 | 4 | 'other';
 
-/** In this order from the baseline up, and in the legend. */
-export const GROUPS = Object.keys(SERIES) as SportGroup[];
-
-export const seriesStyle = (group: SportGroup): CSSProperties | undefined =>
-  SERIES[group] ? ({ '--c': `var(${SERIES[group]})` } as CSSProperties) : undefined;
+export const seriesStyle = (series: Series): CSSProperties | undefined =>
+  series === 'other' ? undefined : ({ '--c': `var(--series-${series})` } as CSSProperties);

@@ -12,7 +12,7 @@ import { useT } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
 import type { AdminUser, InvitationCreated } from '../../lib/types';
 
-/** An account: how the person gets in, and what an admin can do about it. Never what they trained. */
+/** An account: how the person gets in, and what an admin can do about it. Never their money. */
 export function PersonDetails({ user, onGone }: { user: AdminUser; onGone: () => void }) {
   const a = useT().admin;
   const f = useFormat();

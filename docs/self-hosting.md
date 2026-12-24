@@ -7,19 +7,17 @@ You need a Linux host with Docker and Docker Compose, a domain name pointing to 
 There is no published image yet: build it from a copy of this repository.
 
 ```bash
-git clone <this repository> rennma && cd rennma
+git clone <this repository> leistma && cd leistma
 cp .env.example .env
-# set PUBLIC_URL, and SECRETS_KEY from: openssl rand -base64 32 | tr '+/' '-_'
+# set PUBLIC_URL
 docker compose up -d --build
 docker compose logs app
 ```
 
-`SECRETS_KEY` encrypts the Garmin keys. Keep a copy of it somewhere else than the backup of the data (a password manager will do); see [Garmin](garmin.md).
-
 The log shows a block like this while no account exists:
 
 ```
-No account exists yet. Open https://training.example.org/setup and enter this setup token:
+No account exists yet. Open https://money.example.org/setup and enter this setup token:
 
     3pX…
 
@@ -31,11 +29,9 @@ Open that address, enter the token, your name, a username and a password (at lea
 docker compose exec app python -m app.cli.create_user alex --name "Alex"
 ```
 
-A calendar that subscribes to the plan sends its key in the address (`/api/v1/plan/calendar.ics?key=…`). The app leaves it out of its log; if your reverse proxy writes an access log, leave the query out there too.
+Invite others with a link (*Administration → Invitations*): everyone has their own login; invitation links are valid for 7 days and can be used once.
 
-Then connect Garmin under *Profile → Garmin* (see [Garmin](garmin.md)). Invite others with a link (*Administration → Invitations*): everyone has their own login, their own Garmin key and sees only their own training; invitation links are valid for 7 days and can be used once.
-
-The server must be able to reach `personal.connectapi.garmin.com` (HTTPS). The container listens on `127.0.0.1:8000` only. Put one of the following reverse proxies in front.
+The container listens on `127.0.0.1:8000` only. Put one of the following reverse proxies in front.
 
 ## Reverse proxy
 
@@ -44,7 +40,7 @@ The server must be able to reach `personal.connectapi.garmin.com` (HTTPS). The c
 On the host, `/etc/caddy/Caddyfile`:
 
 ```
-training.example.org {
+money.example.org {
     reverse_proxy 127.0.0.1:8000
 }
 ```
@@ -56,7 +52,7 @@ Or as part of the same Compose project – remove the `ports:` section of the ap
     image: caddy:2
     restart: unless-stopped
     ports: ["80:80", "443:443"]
-    command: caddy reverse-proxy --from training.example.org --to app:8000
+    command: caddy reverse-proxy --from money.example.org --to app:8000
     volumes:
       - caddy_data:/data
 volumes:
@@ -70,15 +66,15 @@ Labels on the `app` service (remove `ports:`; the app must share a network with 
 ```yaml
     labels:
       - traefik.enable=true
-      - traefik.http.routers.rennma.rule=Host(`training.example.org`)
-      - traefik.http.routers.rennma.entrypoints=websecure
-      - traefik.http.routers.rennma.tls.certresolver=letsencrypt
-      - traefik.http.services.rennma.loadbalancer.server.port=8000
+      - traefik.http.routers.leistma.rule=Host(`money.example.org`)
+      - traefik.http.routers.leistma.entrypoints=websecure
+      - traefik.http.routers.leistma.tls.certresolver=letsencrypt
+      - traefik.http.services.leistma.loadbalancer.server.port=8000
 ```
 
 ### Nginx Proxy Manager
 
-Add a proxy host for `training.example.org` → scheme `http`, forward host `127.0.0.1` (or the app's container name if NPM shares a Docker network with it), port `8000`; request a Let's Encrypt certificate and enable "Force SSL". To share a network, add a `compose.override.yaml` next to `compose.yaml`:
+Add a proxy host for `money.example.org` → scheme `http`, forward host `127.0.0.1` (or the app's container name if NPM shares a Docker network with it), port `8000`; request a Let's Encrypt certificate and enable "Force SSL". To share a network, add a `compose.override.yaml` next to `compose.yaml`:
 
 ```yaml
 services:
@@ -109,16 +105,16 @@ Going back to an older release is only possible by restoring a backup.
 
 ## Backup and restore
 
-All data is on the `data` volume: one SQLite file. It holds everybody's training in the clear, so keep the backup encrypted; the Garmin keys in it are encrypted with `SECRETS_KEY`, which is backed up separately. Create a consistent plain-SQL dump of the database while the app is running:
+All data is on the `data` volume: one SQLite file. It holds everybody's finances in the clear, so keep the backup encrypted. Create a consistent plain-SQL dump of the database while the app is running:
 
 ```bash
-docker compose exec -T app python -m app.cli.dump_sql > rennma.sql
+docker compose exec -T app python -m app.cli.dump_sql > leistma.sql
 ```
 
 The dump is uncompressed on purpose so that deduplicating backup tools such as restic or borg store only the changes. Example nightly cron job with restic:
 
 ```cron
-30 3 * * * cd /srv/rennma && restic backup --stdin-filename rennma.sql --stdin-from-command -- docker compose exec -T app python -m app.cli.dump_sql
+30 3 * * * cd /srv/leistma && restic backup --stdin-filename leistma.sql --stdin-from-command -- docker compose exec -T app python -m app.cli.dump_sql
 ```
 
 Restore into an empty data volume (the command refuses to overwrite an existing database):
@@ -126,7 +122,7 @@ Restore into an empty data volume (the command refuses to overwrite an existing 
 ```bash
 docker compose stop app
 docker compose run --rm --no-deps app sh -c 'mv /data/app.db /data/app.db.before-restore 2>/dev/null; rm -f /data/app.db-wal /data/app.db-shm'
-docker compose run --rm --no-deps -T app python -m app.cli.restore_sql < rennma.sql
+docker compose run --rm --no-deps -T app python -m app.cli.restore_sql < leistma.sql
 docker compose up -d
 ```
 
@@ -134,7 +130,7 @@ Test a restore now and then; a backup you never restored is a hope, not a backup
 
 ## Account management
 
-Accounts are normally created through invitation links: admins invite people and create password-reset links on the administration page (profile → *Instance administration*). With `REGISTRATION=open`, people can also register themselves. With your own OpenID Connect provider, people can log in there instead of with a rennma password: through an invitation, the registration, by linking their account on the profile page, or automatically; see [Login through your own provider](oidc.md). Everyone can change their password, see and log out their devices, download their data and delete their account on the profile page.
+Accounts are normally created through invitation links: admins invite people and create password-reset links on the administration page (profile → *Instance administration*). With `REGISTRATION=open`, people can also register themselves. With your own OpenID Connect provider, people can log in there instead of with a leistma password: through an invitation, the registration, by linking their account on the profile page, or automatically; see [Login through your own provider](oidc.md). Everyone can change their password, see and log out their devices, download their data and delete their account on the profile page.
 
 From the command line:
 
@@ -146,7 +142,7 @@ docker compose exec app python -m app.cli.set_role <name> admin                 
 
 ### Security log
 
-Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, invitations, password-reset links, and Garmin keys (entered, removed; never the key itself). Changes from the command line are marked as such. Filter by account or to failed attempts only.
+Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, invitations, password-reset links, and keys for other apps (created, revoked; never the key itself). Changes from the command line are marked as such. Filter by account or to failed attempts only.
 
 - IP addresses are stored only shortened (IPv4 /24, IPv6 /48), and only for failed attempts and blocks. A block is logged once, not every refused request.
 - Passwords, tokens and links are never stored, nor usernames that do not exist.
@@ -156,7 +152,7 @@ Instance admins find a security log on the administration page (tab *Security*):
 
 ### Deleting accounts
 
-Deleting an account removes its login, devices, name, Garmin key, all its activities, nights and the plan. Nothing changes at Garmin; delete the key there as well if it should stop working.
+Deleting an account removes its login, devices, name and keys.
 
 ## Monitoring
 

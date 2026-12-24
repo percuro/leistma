@@ -1,53 +1,53 @@
 /*
- * rennma, "Kobalt auf Kalk": the training log. Cobalt on a cool chalk white, a light top bar,
- * plain system headings. The one highlighted card of a view is the season's goal with its
- * countdown, deep cobalt with ice. Sports are told apart by the series colours of the charts
- * (shared/tokens.css), never by the theme.
- * Role names are shared with fahrma, pomale, kochma, machma and vorzimma; see docs/design-language.md.
+ * leistma, "Leder und Messing": the household's wallet. Violet leather on a paper with a breath of
+ * lilac, the light of a brass button. The one highlighted card of a view is what is free until payday,
+ * deep violet with brass. An amount is never coloured by its sign alone: red, yellow and green keep
+ * their meaning (an error, something to look at, in order) and are no judgement on spending.
+ * Role names are shared with fahrma, pomale, kochma, machma, vorzimma and rennma; see docs/design-language.md.
  * Every pair is checked by styles/tokens.test.ts.
  */
 :root {
-  --bg: #f2f4f8;
+  --bg: #f6f3f8;
   --surface: #ffffff;
-  --surface-2: #e4e8f0;
-  --text: #1a1d26;
-  --muted: #565b6b;
-  --border: #d5d9e3;
-  --border-strong: #757b8d;
+  --surface-2: #ebe6f0;
+  --text: #211b2b;
+  --muted: #615a6d;
+  --border: #ddd6e4;
+  --border-strong: #81788f;
 
-  --accent: #2447b8;
-  --accent-fill: #2447b8;
+  --accent: #6a3fb0;
+  --accent-fill: #6a3fb0;
   --on-accent-fill: #ffffff;
-  --accent-soft: #e2e8fb;
-  --on-accent-soft: #1d3a94;
-  --highlight: #dde5fb;
-  --on-highlight: #1b327f;
+  --accent-soft: #ece3fa;
+  --on-accent-soft: #53308c;
+  --highlight: #e7dcf9;
+  --on-highlight: #472878;
 
-  --chrome: #f2f4f8;
-  --on-chrome: #1a1d26;
-  --chrome-muted: #565b6b;
-  --chrome-brand: #2447b8;
-  --chrome-border: #d5d9e3;
+  --chrome: #f6f3f8;
+  --on-chrome: #211b2b;
+  --chrome-muted: #615a6d;
+  --chrome-brand: #6a3fb0;
+  --chrome-border: #ddd6e4;
   --chrome-focus: #1b5fd1;
 
-  --feature-bg: #1b2a6b;
-  --feature-text: #f4f6ff;
-  --feature-muted: #bcc6ec;
-  --feature-border: #1b2a6b;
-  --feature-accent: #dbe3ff;
-  --feature-fill: #f4f6ff;
-  --on-feature-fill: #16224f;
+  --feature-bg: #38215f;
+  --feature-text: #faf6ff;
+  --feature-muted: #cfc0ea;
+  --feature-border: #38215f;
+  --feature-accent: #f3d58c;
+  --feature-fill: #f3d58c;
+  --on-feature-fill: #2c1a4a;
   --feature-danger: #ffc9bd;
   --feature-focus: #ffffff;
 
-  --lit-1: #3c63de;
-  --lit-2: #2040a8;
+  --lit-1: #8152cc;
+  --lit-2: #5a3399;
   --on-lit: #ffffff;
-  --mark-1: #2447b8;
-  --mark-2: #0b6f97;
+  --mark-1: #6a3fb0;
+  --mark-2: #96690c;
   --glass-1: #ffffff;
-  --glass-2: #f7f9fd;
-  --sun: #a9c9ff;
+  --glass-2: #fbf9fd;
+  --sun: #f0cd85;
 
   --plus: #2f6634;
   --minus: #a8321f;
@@ -63,61 +63,61 @@
   --ok-text: #1f4a1c;
 
   --focus: #1b5fd1;
-  --shadow: 0 0.5rem 1.5rem rgb(26 29 38 / 0.16);
+  --shadow: 0 0.5rem 1.5rem rgb(33 27 43 / 0.16);
 
-  --radius-s: 0.375rem;
+  --radius-s: 0.5rem;
   --radius-m: 0.875rem;
-  --radius-l: 1.25rem;
-  --radius-button: 0.75rem;
-  --radius-field: 0.5rem;
+  --radius-l: 1.375rem;
+  --radius-button: 0.875rem;
+  --radius-field: 0.625rem;
   --radius-pill: 999px;
-  /* The system face; no web font */
+  /* The shared face; no web font of its own */
   --font-display: var(--font-ui);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1220;
-    --surface: #181c2c;
-    --surface-2: #232840;
-    --text: #eceef6;
-    --muted: #a6abbf;
-    --border: #30364f;
-    --border-strong: #757c9a;
+    --bg: #14101c;
+    --surface: #1d1828;
+    --surface-2: #2a2339;
+    --text: #f0ecf5;
+    --muted: #b0a7be;
+    --border: #393049;
+    --border-strong: #83789a;
 
-    --accent: #a9bcff;
-    --accent-fill: #a9bcff;
-    --on-accent-fill: #101a44;
-    --accent-soft: #25305c;
-    --on-accent-soft: #cdd8ff;
-    --highlight: #2b3768;
-    --on-highlight: #dbe3ff;
+    --accent: #cdb4ff;
+    --accent-fill: #cdb4ff;
+    --on-accent-fill: #27134a;
+    --accent-soft: #382858;
+    --on-accent-soft: #e2d3ff;
+    --highlight: #3f2d63;
+    --on-highlight: #ebe0ff;
 
-    --chrome: #0f1220;
-    --on-chrome: #eceef6;
-    --chrome-muted: #a6abbf;
-    --chrome-brand: #a9bcff;
-    --chrome-border: #30364f;
+    --chrome: #14101c;
+    --on-chrome: #f0ecf5;
+    --chrome-muted: #b0a7be;
+    --chrome-brand: #cdb4ff;
+    --chrome-border: #393049;
     --chrome-focus: #8cb6ff;
 
-    --feature-bg: #232f66;
-    --feature-text: #f4f6ff;
-    --feature-muted: #bcc6ec;
-    --feature-border: #34427f;
-    --feature-accent: #dbe3ff;
-    --feature-fill: #eceef6;
-    --on-feature-fill: #141a36;
+    --feature-bg: #3a2660;
+    --feature-text: #faf6ff;
+    --feature-muted: #cfc0ea;
+    --feature-border: #4c3778;
+    --feature-accent: #f3d58c;
+    --feature-fill: #f3d58c;
+    --on-feature-fill: #2c1a4a;
     --feature-danger: #ffb4a6;
     --feature-focus: #8cb6ff;
 
-    --lit-1: #bccbff;
-    --lit-2: #7f9af8;
-    --on-lit: #101a44;
-    --mark-1: #a9bcff;
-    --mark-2: #7fd3f0;
-    --glass-1: #1c2134;
-    --glass-2: #131727;
-    --sun: #9db8ff;
+    --lit-1: #dac8ff;
+    --lit-2: #ab86f2;
+    --on-lit: #27134a;
+    --mark-1: #cdb4ff;
+    --mark-2: #e9c67a;
+    --glass-1: #221c30;
+    --glass-2: #171222;
+    --sun: #c79a55;
 
     --plus: #9ccf8a;
     --minus: #ff9a85;

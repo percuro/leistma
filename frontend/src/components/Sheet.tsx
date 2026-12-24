@@ -6,7 +6,7 @@ import { useFeedback } from './feedback-context';
 import { PlusIcon } from './Icons';
 
 interface SheetProps {
-  /** What it is about, small: "Races" */
+  /** What it is about, small: "Devices" */
   name: string;
   /** What it says, large: "Where do you take part?" */
   title: string;

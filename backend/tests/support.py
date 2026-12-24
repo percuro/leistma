@@ -1,4 +1,4 @@
-"""Test environment: in-memory SQLite, fixed clock, TestClients with logged-in users, Garmin faked."""
+"""Test environment: in-memory SQLite, fixed clock, TestClients with logged-in users."""
 
 from datetime import date
 from unittest import mock
@@ -11,24 +11,20 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401
 from app.api.dependencies.clock import FixedClock, get_clock
 from app.api.routers.auth import register_rate_limiter
-from app.api.routers.garmin import get_transport
 from app.api.routers.setup import setup_rate_limiter
 from app.db.database import Base, configure_sqlite, get_db
 from app.main import app
 from app.models.user import OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.services.auth_service import AuthService
-from app.services.garmin_service import key_rate_limiter
 from app.services.invitation_service import invitation_rate_limiter, reset_account_limiter, reset_ip_limiter
 from app.services.login_rate_limiter import login_rate_limiter
 from app.services.mail import account_mail_limiter
 from app.services.oidc_service import oidc_rate_limiter
 from app.services.token_service import token_rate_limiter
-from tests.garmin_fake import GarminFake
 
 PASSWORD = "sicheres-passwort-123"
 TEST_ORIGIN = "http://localhost:5173"
-TEST_SECRETS_KEY = "dGVzdC1rZXktb2YtMzItYnl0ZXMtZm9yLWZlcm5ldCE="
 # Independent of the surrounding environment (e.g. docker compose run with production
 # values): CSRF on, allowed origin = the test clients' origin, default time zone.
 TEST_ENV = {
@@ -37,14 +33,10 @@ TEST_ENV = {
     "COOKIE_SECURE": "false",
     "CORS_ORIGINS": "",
     "DEFAULT_TIMEZONE": "",
-    "GARMIN_URL": "",
     # E-mail off unless a test turns it on (MailOutbox)
     "MAIL_FROM": "",
     "SMTP_HOST": "",
     "MAIL_DIR": "",
-    # A fixed key for the Garmin keys (tests/test_garmin_key.py changes it to show a lost key)
-    "SECRETS_KEY": TEST_SECRETS_KEY,
-    "SECRETS_KEY_FILE": "",
     # OIDC off, passwords on, unless a test sets them (tests/test_oidc_flows.py)
     "OIDC_ISSUER": "",
     "OIDC_CLIENT_ID": "",
@@ -80,7 +72,6 @@ class ApiTestEnvironment:
             account_mail_limiter,
             oidc_rate_limiter,
             setup_rate_limiter,
-            key_rate_limiter,
             token_rate_limiter,
         ):
             limiter.reset()
@@ -94,9 +85,6 @@ class ApiTestEnvironment:
 
         app.dependency_overrides[get_db] = _db
         app.dependency_overrides[get_clock] = lambda: FixedClock(self.today)
-        # Nothing leaves this machine: every request to Garmin goes to the stand-in
-        self.garmin = GarminFake()
-        app.dependency_overrides[get_transport] = lambda: self.garmin.transport
 
     def create_user(
         self, username: str = "alex", password: str = PASSWORD, display_name: str | None = None, role: str = "user"
@@ -132,7 +120,7 @@ def accept(client: TestClient, url: str, **fields):
 
 
 # A provider for tests that only need "OIDC is configured" (no logins through it)
-OIDC_ENV = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "rennma", "OIDC_CLIENT_SECRET": "x"}
+OIDC_ENV = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "leistma", "OIDC_CLIENT_SECRET": "x"}
 
 
 def link_to_provider(env: "ApiTestEnvironment", username: str) -> None:

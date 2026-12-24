@@ -8,21 +8,19 @@ from sqlalchemy.orm import Session
 
 from app.config import get_oidc_settings
 from app.errors import AppError
-from app.models.activity import Activity
 from app.models.api_token import ApiToken
-from app.models.daily import DailyValues
-from app.models.garmin import GarminLink
 from app.models.invitation import Invitation
+from app.models.money import Balance, Booking, FileImport, MoneyAccount, SortingRule
 from app.models.oidc_state import OidcLoginState
-from app.models.plan import PlanBlock, PlanRace, PlanSession, PlanWeek, SeasonGoal, TrainingProfile
 from app.models.user import AUTH_OIDC, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import SessionRead
-from app.services import plan_service, security_log
+from app.services import security_log
 from app.services.auth_service import AccountError, AuthService, clear_session_cookie, require_password_login, utcnow
 from app.services.client_address import client_ip
 from app.services.devices import describe_user_agent
 from app.services.login_rate_limiter import login_rate_limiter
+from app.services.sorting import resort_iban
 
 EXPORT_FORMAT = "account-export/1"
 # Without a password, a sensitive change needs a login at the provider this recent
@@ -157,8 +155,9 @@ class AccountService:
         clear_session_cookie(response)
 
     def delete(self, user: User, *, actor: User | None = None, by: str = "self") -> None:
-        """Delete an account: login, sessions, the Garmin key, every activity and night, the plan, username, display
-        name and language are removed. The row stays as an anonymous account for the security log."""
+        """Delete an account: login, sessions, keys, the person's own rules, username, display name, language and
+        every bank account they own, shared ones too, with all bookings. Who wants to leave a shared one to the
+        household hands it over first. The row stays as an anonymous account for the security log."""
         self.ensure_not_last_admin(user)
         # Before the username is removed: the entry keeps it (for SECURITY_LOG_DAYS)
         security_log.record(self.db, "account.deleted", actor=actor, target=user, commit=False, by=by)
@@ -169,11 +168,11 @@ class AccountService:
                 Invitation.used_at.is_(None),
             )
         )
-        # The connection first: a sync that is running claims it before it stores anything
-        self.db.execute(delete(GarminLink).where(GarminLink.user_id == user.id))
-        self.db.execute(delete(Activity).where(Activity.user_id == user.id))
-        plan_service.delete_all(self.db, user.id)
-        self.db.execute(delete(DailyValues).where(DailyValues.user_id == user.id))
+        ibans = self.db.scalars(select(MoneyAccount.iban).where(MoneyAccount.owner_id == user.id)).all()
+        # Bookings, files and balances go with them
+        self.db.execute(delete(MoneyAccount).where(MoneyAccount.owner_id == user.id))
+        self.db.execute(delete(SortingRule).where(SortingRule.owner_id == user.id))
+        resort_iban(self.db, *ibans)
         self.db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
         self.repository.delete_sessions(user.id, commit=False)
         # The provider's subject could otherwise still log in to the empty account
@@ -193,7 +192,7 @@ class AccountService:
     # --- Data export --------------------------------------------------------
 
     def export(self, user: User) -> dict:
-        """Everything stored about the account ("my data"); of the Garmin key only its last characters."""
+        """Everything stored about the account ("my data"), with the bank accounts the person owns."""
         uid = user.id
 
         return {
@@ -230,52 +229,43 @@ class AccountService:
                 }
                 for token in self.db.scalars(select(ApiToken).where(ApiToken.user_id == uid).order_by(ApiToken.id))
             ],
-            "garmin": _garmin_export(self.db.scalar(select(GarminLink).where(GarminLink.user_id == uid))),
-            "activities": [
-                _row_export(activity)
-                for activity in self.db.scalars(
-                    select(Activity).where(Activity.user_id == uid).order_by(Activity.started_local, Activity.id)
+            "accounts": [
+                _money_export(self.db, account)
+                for account in self.db.scalars(
+                    select(MoneyAccount).where(MoneyAccount.owner_id == uid).order_by(MoneyAccount.id)
                 )
             ],
-            "days": [
-                _row_export(row)
-                for row in self.db.scalars(
-                    select(DailyValues).where(DailyValues.user_id == uid).order_by(DailyValues.day)
+            "rules": [
+                _row_export(rule)
+                for rule in self.db.scalars(
+                    select(SortingRule).where(SortingRule.owner_id == uid).order_by(SortingRule.id)
                 )
             ],
-            "plan": _plan_export(self.db, uid),
             "security_log": security_log.export_rows(self.db, user),
         }
 
 
-def _garmin_export(link: GarminLink | None) -> dict | None:
-    if link is None:
-        return None
-    return {
-        "key_hint": link.hint,
-        "key_expires_on": link.expires_on.isoformat(),
-        "connected_at": link.created_at.isoformat(),
-        "last_sync_at": link.last_sync_at.isoformat() if link.last_sync_at else None,
-        "heart_zones": link.heart_zones,
-    }
-
-
 # Every column but the ones that only matter here
-_INTERNAL_COLUMNS = {"id", "user_id", "week_id", "uid", "missing_since"}
+_INTERNAL_COLUMNS = {"id", "owner_id", "user_id", "account_id", "import_id", "checksum", "fingerprint", "payee_key"}
 
 
-def _plan_export(db: Session, user_id: int) -> dict:
-    def rows(model, order) -> list[dict]:
-        return [_row_export(row) for row in db.scalars(select(model).where(model.user_id == user_id).order_by(order))]
+def _money_export(db: Session, account: MoneyAccount) -> dict:
+    def rows(model, *order) -> list:
+        return list(db.scalars(select(model).where(model.account_id == account.id).order_by(*order)))
 
     return {
-        "goal": next(iter(rows(SeasonGoal, SeasonGoal.id)), None),
-        "blocks": rows(PlanBlock, PlanBlock.starts_on),
-        "races": rows(PlanRace, PlanRace.day),
-        "profile": next(iter(rows(TrainingProfile, TrainingProfile.id)), None),
-        "weeks": rows(PlanWeek, PlanWeek.start),
-        "sessions": rows(PlanSession, PlanSession.day),
+        **_row_export(account),
+        "balances": [_row_export(balance) for balance in rows(Balance, Balance.day, Balance.id)],
+        "files": [_row_export(file_import) for file_import in rows(FileImport, FileImport.id)],
+        "bookings": [
+            _row_export(booking) | ({"trade": _trade_export(booking)} if booking.trade else {})
+            for booking in rows(Booking, Booking.booked_on, Booking.id)
+        ],
     }
+
+
+def _trade_export(booking: Booking) -> dict:
+    return {"isin": booking.trade.isin, "name": booking.trade.name, "shares": booking.trade.shares}
 
 
 def _row_export(row: object) -> dict:

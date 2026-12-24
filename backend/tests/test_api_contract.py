@@ -69,13 +69,13 @@ class ApiContractTest(unittest.TestCase):
         self.assertEqual(operations, set(STABLE_ROUTES))
         components = schema["components"]["schemas"]
         self.assertIn("OverviewToday", components)
-        self.assertNotIn("TodayRead", components)
+        self.assertNotIn("AccountRead", components)
 
 
 class ErrorCodesTest(unittest.TestCase):
     def test_every_documented_code_is_still_raised(self):
         codes = documented_error_codes()
-        self.assertGreaterEqual(len(codes), 5)
+        self.assertGreaterEqual(len(codes), 4)
         source = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "backend" / "app").rglob("*.py"))
         missing = {code for code in codes if f'"{code}"' not in source}
         self.assertEqual(missing, set())
@@ -110,18 +110,18 @@ class BreakingChangesTest(unittest.TestCase):
     def test_removed_operation(self):
         self.assertIn(f"GET {TODAY}: removed", self.changed(lambda s: s["paths"][TODAY].pop("get")))
 
-    def test_removed_nested_field(self):
+    def test_removed_field(self):
         def remove(schema):
-            self.components(schema)["PlannedSession"]["properties"].pop("kind")
+            self.components(schema)["OverviewToday"]["properties"].pop("to_review")
 
-        self.assertTrue(any("planned[].kind: removed" in p for p in self.changed(remove)))
+        self.assertTrue(any("to_review: removed" in p for p in self.changed(remove)))
 
     def test_response_field_becomes_nullable(self):
         def nullable(schema):
-            props = self.components(schema)["DoneActivity"]["properties"]
-            props["minutes"] = {"anyOf": [props["minutes"], {"type": "null"}]}
+            props = self.components(schema)["OverviewToday"]["properties"]
+            props["to_review"] = {"anyOf": [props["to_review"], {"type": "null"}]}
 
-        self.assertTrue(any("minutes: can now be null" in p for p in self.changed(nullable)))
+        self.assertTrue(any("to_review: can now be null" in p for p in self.changed(nullable)))
 
     def test_other_key_scope(self):
         def scope(schema):

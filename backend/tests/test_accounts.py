@@ -129,7 +129,7 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(body["format"], "account-export/1")
         self.assertEqual(body["account"]["username"], "alex")
         self.assertNotIn("password_hash", json.dumps(body))
-        self.assertEqual((body["garmin"], body["activities"]), (None, []))
+        self.assertEqual((body["accounts"], body["rules"]), ([], []))
         self.assertEqual(len(body["sessions"]), 2)
 
 

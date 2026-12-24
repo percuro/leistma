@@ -8,7 +8,7 @@
  * - `from=home`: opened from the overview in a browser tab. The tab keeps that, also through a
  *   login at the provider, and the top bar links back to the overview's configured address.
  *
- * This file is the same in fahrma, kochma, machma, pomale and rennma, but for this line.
+ * This file is the same in fahrma, kochma, machma, pomale and leistma, but for this line.
  */
 const FROM_HOME = 'opened-from-home';
 

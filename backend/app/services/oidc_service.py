@@ -56,7 +56,7 @@ STATE_COOKIE_NAME = "app_oidc"
 STATE_TTL = timedelta(minutes=10)
 # Where the web app may be sent back to after link/reauth
 RETURN_PATHS = ("/", "/profile", "/admin")
-# Where a login may return to: any page of this app, as a path (/activities/7). Never another host
+# Where a login may return to: any page of this app, as a path (/wealth). Never another host
 # (//host, /\host), never a query; the column holds 64 characters.
 LOGIN_RETURN_PATH = re.compile(r"/(?![/\\])[A-Za-z0-9._~/-]{0,63}")
 # Starts and failed callbacks per IP address (each start writes a row)

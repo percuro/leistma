@@ -1,10 +1,21 @@
+import re
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
 from app.errors import error_body
 
-# Every request is small JSON; 64 KB is far more than any form needs
+# Nearly every request is small JSON; 64 KB is far more than any form needs
 MAX_BODY_BYTES = 64 * 1024
+# The one exception: a file of the bank, ten years of a busy account at most. It is only read
+# after the login was checked (api/routers/accounts.py)
+MAX_FILE_BYTES = 5 * 1024 * 1024
+_FILE_ROUTE = re.compile(r"(/api)?/v1/accounts/\d+/imports")
+
+
+def _most(request: Request) -> int:
+    takes_file = request.method == "POST" and _FILE_ROUTE.fullmatch(request.url.path)
+    return MAX_FILE_BYTES if takes_file else MAX_BODY_BYTES
 
 
 async def limit_body(request: Request, call_next):
@@ -14,8 +25,9 @@ async def limit_body(request: Request, call_next):
     proxies send a length."""
     length = request.headers.get("Content-Length")
     if length is not None:
-        if not length.isdigit() or int(length) > MAX_BODY_BYTES:
-            body = error_body("request_too_large", "The request is too large", max_kb=MAX_BODY_BYTES // 1024)
+        most = _most(request)
+        if not length.isdigit() or int(length) > most:
+            body = error_body("request_too_large", "The request is too large", max_kb=most // 1024)
             return JSONResponse(status_code=413, content=body)
     elif "Transfer-Encoding" in request.headers:
         body = error_body("length_required", "Send the request with a Content-Length")

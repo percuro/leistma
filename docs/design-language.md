@@ -1,6 +1,6 @@
 # Design language
 
-rennma shares its design language with [fahrma](https://github.com/percuro/fahrma) (shared cars), [pomale](https://github.com/percuro/pomale) (habits), [kochma](https://github.com/percuro/kochma) (kitchen), machma (chores) and vorzimma (the household's overview): the same anatomy, a different character.
+leistma shares its design language with fahrma (shared cars), pomale (habits), kochma (kitchen), machma (chores), rennma (training) and vorzimma (the household's overview): the same anatomy, a different character.
 
 The apps follow the ergonomic rules of iOS and Android (target sizes, navigation at the bottom, safe areas, the system font) but imitate neither system's look.
 
@@ -23,7 +23,7 @@ The apps follow the ergonomic rules of iOS and Android (target sizes, navigation
 | Window classes | Compact below 600 px, medium up to 839 px, wide from 840 px. The navigation sits at the bottom up to 839 px and in the top bar from 840 px; content may use columns from 600 px |
 | Content width | 46 rem, wide pages 64 rem |
 | App frame | Top bar with the name and the account, opaque up to the edges (browsers take the colour of their own bars from it). Navigation with three to five places, each an icon and a short word, the active one with a pill. Safe areas on every side |
-| Icons | One set (`components/Icons.tsx`): 24 px grid, 2 px stroke, round ends, colour from the text. No Unicode characters as icons |
+| Icons | One set (`components/Icons.tsx`, with what only this app needs in `MoneyIcons.tsx`): 24 px grid, 2 px stroke, round ends, colour from the text. No Unicode characters as icons |
 | Contrast | Text 4.5 : 1, edges of controls and the focus ring 3 : 1, in the light and the dark scheme |
 | Motion | 120 / 200 / 320 ms, one curve, feedback only, behind `prefers-reduced-motion` |
 
@@ -58,32 +58,24 @@ Profile and administration are groups of rows (`components/SettingRow.tsx`): an 
 - A choice of a few saves at once (`components/Options.tsx`); there is a *Save* button only where fields belong together.
 - Deleting is never in a list: it is the last row in the sheet of the thing, and the question names the thing and what follows.
 - A link or a key that is shown once stands in a `components/CopyField.tsx`.
-- Every sheet has an address (`?open=garmin`, `hooks/useOpenSheet.ts`), so that another page can lead there and a reload keeps it.
+- Every sheet has an address (`?open=keys`, `hooks/useOpenSheet.ts`), so that another page can lead there and a reload keeps it.
 
 ### Components
 
 App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `.primary`, `.quiet`, `.danger`, `.small`, `.icon`), `.icon-button`, `.link-button`, field (`.field`, `.hint`, `.error`), `.chips` / `.chip`, `.stepper`, `.card` (and `.card.feature`), `.list` / `.row`, `.badge`, `.stats` / `.stat`, `.notice`, `.dialog` (a sheet from the bottom on a phone), `.toast`, `.banner`, tables.
 
-## The character of rennma: cobalt on chalk
+## The character of leistma: leather and brass
 
 | | |
 |---|---|
-| Idea | A training log on chalk-white paper, kept in blue ink |
-| Colour world | Cobalt on a cool chalk white; in the dark scheme ice blue on slate blue |
-| Frame | A light top bar with the name in cobalt; on a phone a bar of glass with the places at the bottom |
-| Headings | The system font, bold |
-| Featured card | Deep cobalt with ice, in both schemes the only dark card: the season's goal with its countdown; before there is one, the first step with Garmin |
-| App icon | A cobalt tile with a running track |
+| Idea | The household's wallet: what is there, what still goes out, what is left. No judgement on spending |
+| Colour world | Violet on a paper with a breath of lilac, and the light of a brass button. Red, yellow and green keep their meaning and are never used for spending or income |
+| Frame | A light top bar with the name in violet; on a phone a bar of glass with the places at the bottom |
+| Headings | Instrument Sans |
+| Featured card | Deep violet with brass: what is free until payday |
+| App icon | A violet tile with a light wallet, its flap and snap button |
 
-**The sports carry the colours of the charts,** never those of the theme, and always the same ones: swimming `--series-1`, cycling `--series-2`, running (with cross-country skiing and trail) `--series-3`, strength `--series-4`. Everything else is *Other* and hatched. An icon and the name always stand with them (`components/series.ts`).
-
-**What comes from Garmin carries a line with the time of the last sync,** and every pane has a state without data. A value Garmin does not have is named as missing, never shown as 0.
-
-**The plan** is a strip of seven days, on a phone below each other. Its sessions are rows with the mark of their sport; the state stands as a word, or as a tick with a word for screen readers. Forms (goal and training) stay calm cards without instruments.
-
-**Recovery** starts with a sentence, never with a score: what the day is good for and what that rests on. The four tiles below it are for viewing and say so.
-
-**Charts:** columns from one baseline, 2 px of surface between the parts, the running day, week or month in bold. Numbers stand above the columns where there is room for them; otherwise in a table below. Weeks before the running one step back (`.quiet`) where only one series is shown. The heart rate zones are one hue from light to dark.
+**Charts:** columns from one baseline, 2 px of surface between the parts, the running month or year in bold. What is known is solid, what is expected dotted, what is possible hatched. A missing value is said, never shown as 0.
 
 ## Files
 
@@ -96,18 +88,19 @@ frontend/src/styles/utilities.css    helper classes, topmost layer    shared
 frontend/src/styles/glass.css        the look since v8               shared
 frontend/src/styles/tokens.test.ts   contrast test of the theme       shared
 frontend/src/components/Icons.tsx    the icon set                     shared
+frontend/src/components/MoneyIcons.tsx  the icons only leistma has
 frontend/src/hooks/useSheet.ts       a sheet a finger pulls down     shared
 frontend/src/hooks/useOpenSheet.ts   which sheet is open, in the address  shared
 frontend/src/components/SettingRow.tsx, Options.tsx, CopyField.tsx    the parts of the settings  shared
 frontend/src/lib/appearance.ts       light or dark by choice         shared
 frontend/scripts/design-pull.sh      takes the shared files in        shared
 frontend/design-language.lock        the version they come from
-frontend/src/styles/theme.css        colour roles, radii of rennma
-frontend/src/styles/app.css          what only rennma has
+frontend/src/styles/theme.css        colour roles, radii of leistma
+frontend/src/styles/app.css          what only leistma has
 frontend/src/app/icon.svg            app icon; `node scripts/icons.mjs` writes public/
 ```
 
-The files marked *shared* are identical in fahrma, pomale, kochma, machma, vorzimma and rennma; `theme.css` is the theme of rennma there. They come from the maintainer's design language, a private repository: `frontend/scripts/design-pull.sh` takes a tagged version of it, `frontend/design-language.lock` names that version, and `frontend/scripts/design-pull.sh --check` shows whether the copies still match it. The copies are checked in, so building never needs that repository. If a change to them is needed, make it here and say so in the pull request; the maintainer carries it into the design language and on to the other projects.
+The files marked *shared* are identical in fahrma, pomale, kochma, machma, vorzimma, rennma and leistma; `theme.css` is the theme of leistma there. They come from the maintainer's design language, a private repository: `frontend/scripts/design-pull.sh` takes a tagged version of it, `frontend/design-language.lock` names that version, and `frontend/scripts/design-pull.sh --check` shows whether the copies still match it. The copies are checked in, so building never needs that repository. If a change to them is needed, make it here and say so in the pull request; the maintainer carries it into the design language and on to the other projects.
 
 Checks: `npm test` (contrast of the theme), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of every page in both schemes, no sideways scrolling and no colliding chart labels at 320 px, the window title and the position of the navigation.
 

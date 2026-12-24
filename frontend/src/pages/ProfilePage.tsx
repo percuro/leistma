@@ -4,18 +4,15 @@ import { APP_NAME } from '../app/brand';
 import { AppearanceChoice } from '../components/AppearanceChoice';
 import { useFeedback } from '../components/feedback-context';
 import {
-  AlertIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, KeyIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, ShieldIcon, SlidersIcon,
-  TrashIcon, UserIcon, WatchIcon,
+  ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, KeyIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, ShieldIcon, SlidersIcon,
+  TrashIcon, UserIcon,
 } from '../components/Icons';
 import { LegalLinks } from '../components/LegalLinks';
-import { queryState } from '../components/queryState';
 import { SettingGroup, SettingRow } from '../components/SettingRow';
 import { Sheet } from '../components/Sheet';
 import { useApiKeys } from '../hooks/useApiKeys';
 import { useCallbackParams } from '../hooks/useCallbackParams';
 import { useDevices } from '../hooks/useDevices';
-import { useFormat } from '../hooks/useFormat';
-import { useGarmin } from '../hooks/useGarmin';
 import { useMeta } from '../hooks/useMeta';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { useOpenSheet, useSheetAfterReturn } from '../hooks/useOpenSheet';
@@ -29,7 +26,6 @@ import { ApiKeys } from './account/ApiKeys';
 import { DeleteAccount } from './account/DeleteAccount';
 import { Devices } from './account/Devices';
 import { EmailForm } from './account/Email';
-import { GarminDetails } from './account/Garmin';
 import { PasswordForm } from './account/Password';
 import { LanguageChoice, NameForm } from './account/Personal';
 import { ProviderLink } from './account/SignIn';
@@ -95,26 +91,9 @@ function Personal({ show }: GroupProps) {
 
 function Connections({ show }: GroupProps) {
   const t = useT();
-  const g = t.garmin;
-  const f = useFormat();
-  const garmin = useGarmin().data;
   const keys = useApiKeys().data;
-  const renew = garmin && (garmin.state === 'expired' || garmin.state === 'refused' || (garmin.state === 'ok' && garmin.expires_soon));
-  const state = garmin && {
-    none: g.notConnected,
-    ok: garmin.expires_soon ? g.endsSoon(garmin.days_left ?? 0) : g.connectedUntil(f.date(garmin.expires_on!)),
-    expired: g.ended,
-    refused: g.notTaken,
-  }[garmin.state];
   return (
     <SettingGroup title={t.profile.connections}>
-      <SettingRow
-        icon={<WatchIcon />}
-        title={g.title}
-        value={state}
-        badge={renew && <span className="badge warn"><AlertIcon />{g.renew}</span>}
-        onOpen={() => show('garmin')}
-      />
       <SettingRow icon={<KeyIcon />} title={t.apiKeys.title} value={keys && t.apiKeys.count(keys.length)} onOpen={() => show('keys')} />
     </SettingGroup>
   );
@@ -178,11 +157,10 @@ const linkedAs = (me: Session) => me.oidc?.email ?? me.oidc?.preferred_username 
 /** The sheet of that name; nothing for a name that is unknown or not for this person. */
 function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; onClose: () => void }) {
   const t = useT();
-  const { profile: p, account: a, garmin: g } = t;
+  const { profile: p, account: a } = t;
   const me = useSession();
   const meta = useMeta().data;
   const provider = useOidcLabel();
-  const garmin = useGarmin();
   const sheet = (row: string, title: string, children: ReactNode, more: { text?: string; fields?: boolean } = {}) => (
     <Sheet key={name} name={row} title={title} onClose={onClose} {...more}>{error}{children}</Sheet>
   );
@@ -193,13 +171,6 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
       return sheet(p.language, p.languageTitle, <LanguageChoice />);
     case 'appearance':
       return sheet(p.appearance, p.appearanceTitle, <AppearanceChoice label={p.appearance} options={p.appearances} />, { text: p.appearanceHint });
-    case 'garmin': {
-      const state = garmin.data?.state;
-      const title = state === 'ok' ? g.connectedTitle : state === 'none' ? g.connectTitle : state ? g.renewTitle : g.title;
-      return sheet(g.title, title, garmin.data ? <GarminDetails garmin={garmin.data} /> : queryState([garmin], false), {
-        text: state === 'none' ? g.connectText : undefined,
-      });
-    }
     case 'keys':
       return sheet(t.apiKeys.title, t.apiKeys.sheetTitle, <ApiKeys />, { text: t.apiKeys.intro });
     case 'email':
