@@ -31,6 +31,8 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     role: Mapped[str] = mapped_column(String(16), nullable=False, default=ROLE_USER, server_default=ROLE_USER)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Which push notifications the account wants (JSON, see schemas/notifications.py); NULL = defaults
+    notify: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # Deleted accounts stay as an anonymous row, so the security log still refers to them
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

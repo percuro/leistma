@@ -11,6 +11,8 @@ from app.models.money import (
     Trade,
 )
 from app.models.oidc_state import OidcLoginState
+from app.models.planning import Contract, CostSplit, PlanningSettings
+from app.models.push import InstanceKey, PushSubscription, SentNotification
 from app.models.security_event import SecurityEvent
 from app.models.user import OidcIdentity, User, UserSession
 
@@ -18,14 +20,20 @@ __all__ = [
     "ApiToken",
     "Balance",
     "Booking",
+    "Contract",
+    "CostSplit",
     "FileImport",
     "ImportRow",
+    "InstanceKey",
     "Invitation",
     "MoneyAccount",
     "OidcIdentity",
     "OidcLoginState",
     "OwnCategory",
+    "PlanningSettings",
+    "PushSubscription",
     "SecurityEvent",
+    "SentNotification",
     "SortingRule",
     "Trade",
     "User",
