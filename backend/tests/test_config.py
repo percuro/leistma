@@ -16,6 +16,9 @@ class ConfigTest(unittest.TestCase):
             "CSRF_PROTECTION": "",
             "DEFAULT_TIMEZONE": "",
             "TOMORROW_FROM_HOUR": "",
+            "PUSH": "",
+            "VAPID_SUBJECT": "",
+            "VAPID_PRIVATE_KEY_FILE": "",
         }
         base.update(values)
         return mock.patch.dict(os.environ, base)
@@ -98,6 +101,7 @@ class ConfigTest(unittest.TestCase):
             "SESSION_ABSOLUTE_HOURS": "0",
             "INVITE_EXPIRY_DAYS": "-1",
             "COOKIE_SAMESITE": "lox",
+            "PUSH": "aus",
         }
         for name, value in cases.items():
             with self.subTest(name=name), self.env(PUBLIC_URL="https://home.example.org", **{name: value}):
@@ -119,6 +123,8 @@ class ConfigTest(unittest.TestCase):
         with self.env(COOKIE_SAMESITE="Strict", SESSION_ABSOLUTE_HOURS="12"):
             self.assertEqual(config.get_cookie_samesite(), "strict")
             self.assertEqual(config.get_session_absolute_hours(), 12)
+        with self.env(PUBLIC_URL="https://home.example.org", PUSH="off"):
+            self.assertIsNone(config.get_push_settings())
 
 
 if __name__ == "__main__":

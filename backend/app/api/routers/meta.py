@@ -13,14 +13,14 @@ from app.config import (
 from app.db.database import get_db
 from app.schemas.invitation import MetaRead
 from app.schemas.oidc import OidcMeta
-from app.services import setup_service
+from app.services import push, setup_service
 
 router = APIRouter()
 
 
 @router.get("/meta", response_model=MetaRead)
 def meta(db: Session = Depends(get_db)):
-    """Public facts the app needs: registration mode, operator links, e-mail, the provider."""
+    """Public facts the app needs: registration mode, operator links, e-mail, Web Push, the provider."""
     oidc = get_oidc_settings()
     return MetaRead(
         version=__version__,
@@ -28,6 +28,7 @@ def meta(db: Session = Depends(get_db)):
         setup_needed=setup_service.needs_setup(db),
         links=get_operator_links(),
         mail=mail_enabled(),
+        vapid_public_key=push.vapid_public_key(db),
         password_login=password_login_enabled(),
         oidc=OidcMeta(label=oidc.label) if oidc is not None else None,
         vorzimma_url=get_vorzimma_url(),

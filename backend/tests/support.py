@@ -11,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401
 from app.api.dependencies.clock import FixedClock, get_clock
 from app.api.routers.auth import register_rate_limiter
+from app.api.routers.notifications import push_test_limiter
 from app.api.routers.setup import setup_rate_limiter
 from app.db.database import Base, configure_sqlite, get_db
 from app.main import app
@@ -37,6 +38,12 @@ TEST_ENV = {
     "MAIL_FROM": "",
     "SMTP_HOST": "",
     "MAIL_DIR": "",
+    # Web Push on (its default), sending replaced in tests that look at it (PushServiceStub)
+    "PUSH": "",
+    "PUSH_DIR": "",
+    "VAPID_SUBJECT": "",
+    "VAPID_PRIVATE_KEY_FILE": "",
+    "PUSH_ALLOWED_HOSTS": "",
     # OIDC off, passwords on, unless a test sets them (tests/test_oidc_flows.py)
     "OIDC_ISSUER": "",
     "OIDC_CLIENT_ID": "",
@@ -73,6 +80,7 @@ class ApiTestEnvironment:
             oidc_rate_limiter,
             setup_rate_limiter,
             token_rate_limiter,
+            push_test_limiter,
         ):
             limiter.reset()
 

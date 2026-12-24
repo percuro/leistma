@@ -58,12 +58,13 @@ trap cleanup EXIT
 
 start_instance() {
   local part="$1" base="http://localhost:${port[$1]}"
-  mkdir -m 777 "$work/mail-$part"
+  mkdir -m 777 "$work/mail-$part" "$work/push-$part"
   "$engine" run -d --name "$name-$part" --network host -e PUBLIC_URL="$base" \
     -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=app -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex \
     -e REGISTRATION=open -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
     -e VORZIMMA_URL=https://home.example.org \
     -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v "$work/mail-$part:/mail$label" \
+    -e PUSH_DIR=/push -v "$work/push-$part:/push$label" \
     leistma:e2e \
     sh -c "alembic upgrade head && exec uvicorn app.web:application --host 0.0.0.0 --port ${port[$part]} --proxy-headers --forwarded-allow-ips='*'" > /dev/null
 }
@@ -101,13 +102,13 @@ run_tests() {
   local options=(--output="test-results/$part" "$@")
   [ $# -gt 0 ] || mapfile -t -O "${#options[@]}" options < <(files_of "${part##*-}")
   export E2E_SETUP_TOKEN E2E_BASE_URL="http://localhost:${port[$part]}" E2E_OIDC=1
-  export E2E_MAIL_DIR="$work/mail-$part" E2E_STATE=".auth/$part.json"
+  export E2E_MAIL_DIR="$work/mail-$part" E2E_PUSH_DIR="$work/push-$part" E2E_STATE=".auth/$part.json"
   E2E_SETUP_TOKEN="$(setup_token "$part")" || return 1
   if [[ "$part" = chromium-* ]]; then
     npx playwright test --project=chromium "${options[@]}"
   else
     "$engine" run --rm --network host --ipc=host -v "$root:/work$label" -v "$work:$work$label" -w /work/e2e \
-      -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_MAIL_DIR -e E2E_STATE \
+      -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_MAIL_DIR -e E2E_PUSH_DIR -e E2E_STATE \
       "mcr.microsoft.com/playwright:v$version-noble" npx playwright test --project=iphone-webkit "${options[@]}"
   fi
 }

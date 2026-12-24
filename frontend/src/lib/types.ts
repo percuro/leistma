@@ -29,12 +29,29 @@ export interface Meta {
   links: { imprint_url: string | null; privacy_url: string | null; terms_url: string | null };
   /** E-mail is set up: forgotten password, addresses, links by mail */
   mail: boolean;
+  /** Web Push: the key for subscribing; null = push notifications are off on this instance */
+  vapid_public_key: string | null;
   /** Passwords can be used */
   password_login: boolean;
   /** Login through an OIDC provider; null = not set up. label: name on the button */
   oidc: { label: string | null } | null;
   /** The household's overview (VORZIMMA_URL); opened from there, the top bar links back */
   vorzimma_url?: string | null;
+}
+
+export interface NotifySettings {
+  /** On the clock of the instance's time zone */
+  hour: number;
+  cancel: boolean;
+  low: boolean;
+  file: boolean;
+}
+
+export interface NotificationsState {
+  settings: NotifySettings;
+  /** This login receives push notifications */
+  this_device: boolean;
+  devices: number;
 }
 
 export interface DeviceSession {

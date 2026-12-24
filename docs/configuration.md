@@ -30,6 +30,11 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | – | Login at the mail server, if it needs one. |
 | `SMTP_PASSWORD_FILE` | – | Read the password from a file instead (e.g. a Docker secret); wins over `SMTP_PASSWORD`. |
 | `MAIL_DIR` | – | Development and tests: write each mail as an `.eml` file into this directory instead of sending it. |
+| `PUSH` | on | Reminders by Web Push; `off` switches them off. Needs no account anywhere; see [Web Push](#web-push). |
+| `VAPID_SUBJECT` | `PUBLIC_URL` | How push services can reach you: `mailto:ops@example.org` or an `https://` address. Apple refuses `http://` subjects. |
+| `VAPID_PRIVATE_KEY_FILE` | – | Your own VAPID key (PEM, EC P-256). Unset: generated on first use and kept in the database. |
+| `PUSH_ALLOWED_HOSTS` | – | Further push service hosts, comma-separated, besides those of Google, Mozilla, Apple and Microsoft. |
+| `PUSH_DIR` | – | Development and tests: write each notification as a `.json` file into this directory instead of sending it. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`. |
 | `API_DOCS` | `false` | `true` serves the OpenAPI documentation at `/api/docs`. Meant for development. |
 | `FRONTEND_DIST` | `/app/frontend` in the image | Directory with the built frontend. Unset: API only (development with Vite). |
@@ -51,6 +56,15 @@ SMTP_HOST=smtp.example.org
 SMTP_USERNAME=noreply@money.example.org
 SMTP_PASSWORD=…
 ```
+
+## Web Push
+
+Notifications work without configuration. On first use the instance creates a key pair (VAPID) and keeps it in the database, so it is part of every backup; a restored backup keeps the devices' subscriptions working. Losing the key only means everyone switches notifications on again.
+
+- **What:** once a day at the hour each person chooses (8:00 unless changed, in `DEFAULT_TIMEZONE`): contracts, 30 and 7 days before the last day to cancel; the everyday accounts running short before the salary; no new file for two weeks. Each kind can be switched off and each occasion comes once. A message never contains amounts. After a restart, missed reminders are caught up for three hours, never later. Plus a test message.
+- **Where:** per device and login, switched on in the profile. Logging out ends it on that device. On iPhone and iPad (iOS 16.4 or later) only the app added to the home screen can receive notifications.
+- **How:** messages are encrypted for the device and only go to the push services of the browsers (`fcm.googleapis.com`, `push.services.mozilla.com`, `push.apple.com`, `notify.windows.com`), never to an address a client hands in. The server needs outgoing HTTPS to them.
+- **When:** reminders are checked once a minute inside the app; there is no separate worker or cron job.
 
 ## Limits
 

@@ -12,6 +12,7 @@ from app.models.api_token import ApiToken
 from app.models.invitation import Invitation
 from app.models.money import Balance, Booking, FileImport, MoneyAccount, SortingRule
 from app.models.oidc_state import OidcLoginState
+from app.models.push import SentNotification
 from app.models.user import AUTH_OIDC, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import SessionRead
@@ -20,6 +21,7 @@ from app.services.auth_service import AccountError, AuthService, clear_session_c
 from app.services.client_address import client_ip
 from app.services.devices import describe_user_agent
 from app.services.login_rate_limiter import login_rate_limiter
+from app.services.notification_service import export_rows as notification_export
 from app.services.sorting import resort_iban
 
 EXPORT_FORMAT = "account-export/1"
@@ -174,6 +176,8 @@ class AccountService:
         self.db.execute(delete(SortingRule).where(SortingRule.owner_id == user.id))
         resort_iban(self.db, *ibans)
         self.db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
+        self.db.execute(delete(SentNotification).where(SentNotification.user_id == user.id))
+        # The push subscriptions go with the sessions
         self.repository.delete_sessions(user.id, commit=False)
         # The provider's subject could otherwise still log in to the empty account
         self.db.execute(delete(OidcIdentity).where(OidcIdentity.user_id == user.id))
@@ -183,6 +187,7 @@ class AccountService:
         user.password_hash = NO_PASSWORD
         user.email = None
         user.locale = None
+        user.notify = None
         user.role = ROLE_USER
         user.is_active = False
         user.last_seen_at = None
@@ -241,6 +246,7 @@ class AccountService:
                     select(SortingRule).where(SortingRule.owner_id == uid).order_by(SortingRule.id)
                 )
             ],
+            "notifications": notification_export(self.db, user),
             "security_log": security_log.export_rows(self.db, user),
         }
 

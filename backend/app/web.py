@@ -3,6 +3,7 @@
 Run with: uvicorn app.web:application
 """
 
+import asyncio
 import logging
 import mimetypes
 import os
@@ -20,7 +21,8 @@ from app import config
 from app.db.database import SessionLocal
 from app.main import app as api
 from app.middleware.security_headers import add_security_headers
-from app.services import setup_service
+from app.services import notification_service, setup_service
+from app.services.background import ThreadRuns
 
 if not logging.getLogger().handlers:
     logging.basicConfig(
@@ -52,7 +54,7 @@ mimetypes.add_type("application/manifest+json", ".webmanifest")
 mimetypes.add_type("font/woff2", ".woff2")
 
 # Files that must always be revalidated so updates (service worker!) reach clients
-NO_CACHE_FILES = {"index.html", "sw.js", "registerSW.js", "manifest.webmanifest"}
+NO_CACHE_FILES = {"index.html", "sw.js", "push-sw.js", "registerSW.js", "manifest.webmanifest"}
 LONG_CACHE = "public, max-age=31536000, immutable"
 ICON_CACHE = "public, max-age=604800"
 
@@ -92,7 +94,31 @@ async def lifespan(_app: FastAPI):
         logger.error("Configuration error: %s", exc)
         raise
     announce_setup_token()
-    yield
+    reminders = asyncio.create_task(remind()) if config.push_enabled() else None
+    try:
+        yield
+    finally:
+        if reminders is not None:
+            reminders.cancel()
+        # A round that is busy finishes instead of stopping halfway
+        await REMINDER_RUNS.wait()
+
+
+# Reminders by Web Push: one round a minute, in a thread so requests never wait for it.
+# Exactly one instance runs (SQLite), so there is no second loop to coordinate with.
+REMINDER_INTERVAL_SECONDS = 60
+REMINDER_RUNS = ThreadRuns("reminder")
+
+
+async def remind() -> None:
+    while True:
+        await asyncio.sleep(REMINDER_INTERVAL_SECONDS)
+        try:
+            await REMINDER_RUNS.run(notification_service.run_scheduled)
+        except OperationalError:
+            logger.warning("Reminders skipped: database not ready")
+        except Exception:
+            logger.exception("Reminders failed")
 
 
 def announce_setup_token() -> None:

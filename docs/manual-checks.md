@@ -9,6 +9,10 @@ The automated tests (see [Development](development.md)) run in Chromium and in W
 3. **Text size:** Settings → Display → Text Size to the largest step. *Today*, the other places and the profile stay usable, nothing is cut off, no numbers above the columns run into each other.
 4. **Offline:** airplane mode: the last state shows with the banner above it; back online it is current again.
 
+## Notifications
+
+1. **Switch on:** Profile → Notifications → On this device, allow, then "Send a test". The message arrives with the app closed.
+
 ## VoiceOver
 
 Settings → Accessibility → VoiceOver on. Swipe right and left to move, double-tap to act. A step passes when everything can be reached by swiping, every control says what it is and its state, and nothing is read twice or without meaning.
