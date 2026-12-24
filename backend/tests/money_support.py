@@ -4,6 +4,8 @@ from datetime import date
 
 from tests.support import UsersSetupMixin
 
+TODAY = date(2026, 11, 24)
+
 
 class MoneySetupMixin(UsersSetupMixin):
     """Alex and Sam, with helpers; today is 2026-11-24."""
@@ -60,3 +62,45 @@ class MoneySetupMixin(UsersSetupMixin):
     def refused(self, response, status: int, code: str) -> dict:
         self.assertEqual((response.status_code, response.json()["detail"]["code"]), (status, code), response.text)
         return response.json()["detail"]
+
+
+class PlanningSetupMixin(MoneySetupMixin):
+    """Alex has a current account; short ways to balances, contracts and the outlook."""
+
+    def setUp(self):
+        super().setUp()
+        self.giro = self.account()
+
+    def get(self, path: str, client=None) -> dict:
+        response = (client or self.alex).get(path)
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def outlook(self, client=None) -> dict:
+        return self.get("/v1/outlook", client)
+
+    def settings(self, client=None, **fields) -> dict:
+        response = (client or self.alex).patch("/v1/outlook/settings", json=fields)
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def balance(self, account: int, cents: int, day: date = TODAY, client=None) -> None:
+        response = (client or self.alex).post(
+            f"/v1/accounts/{account}/balances", json={"day": day.isoformat(), "amount_cents": cents}
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+
+    def contract(self, name: str, cents: int, due_on: date, every: int = 1, account=None, client=None, **fields) -> int:
+        response = (client or self.alex).post(
+            "/v1/contracts",
+            json={
+                "account_id": account or self.giro,
+                "name": name,
+                "amount_cents": cents,
+                "every_months": every,
+                "due_on": due_on.isoformat(),
+                **fields,
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        return response.json()["id"]

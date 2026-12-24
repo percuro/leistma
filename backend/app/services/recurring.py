@@ -134,31 +134,39 @@ class Track:
         """So many missed payments mean that it has probably ended."""
         return 1 if self.plan.every == 12 else 2
 
-    def coming(self, known: date, until: date, ends_on: date | None = None) -> list[tuple[date, int]]:
+    def _ahead(self, known: date, late: bool) -> Iterator[tuple[int, date]]:
+        """Steps still to come. One that is a few days late is among them, unless it cannot be: there is
+        no payment to go by, or (`late` False) the balance is newer than the bookings and contains it."""
+        grace = GRACE if self.paid and late else timedelta()
+        return ((step, day) for step, day in self._open() if day + grace > known)
+
+    def coming(
+        self, known: date, until: date, ends_on: date | None = None, *, late: bool = True
+    ) -> list[tuple[date, int]]:
         """Payments still expected up to and including `until`; `known` is the last day whose bookings are here.
 
-        One that is a few days late is expected for tomorrow. Without any payment to go by, a day
-        that has passed is taken as done."""
-        grace = GRACE if self.paid else timedelta()
+        One that is late is expected for tomorrow."""
         found = []
-        for step, day in self._open():
+        for step, day in self._ahead(known, late):
             if day > until or (ends_on is not None and self.plan.due(step) > ends_on):
                 return found
-            if day + grace > known:
-                found.append((max(day, known + timedelta(days=1)), self.cents))
+            found.append((max(day, known + timedelta(days=1)), self.cents))
         return found
 
-    def next(self, known: date, ends_on: date | None = None) -> date | None:
+    def next_due(self, known: date, *, late: bool = True) -> date:
+        """The day agreed for the next payment; it is booked on the next bank day (see `coming`)."""
+        return self.plan.due(next(self._ahead(known, late))[0])
+
+    def next(self, known: date, ends_on: date | None = None, *, late: bool = True) -> date | None:
         far = add_months(known, 2 * self.plan.every + 1)
-        coming = self.coming(known, max(far, self.plan.due_on + timedelta(days=31)), ends_on)
+        coming = self.coming(known, max(far, self.plan.due_on + timedelta(days=31)), ends_on, late=late)
         return coming[0][0] if coming else None
 
-    def set_aside(self, known: date, today: date) -> int:
+    def set_aside(self, known: date, today: date, *, late: bool = True) -> int:
         """What should be there by now for the next payment, if every month puts aside the same.
 
         The month after a payment already saves for the next one, so the last month has it all."""
-        grace = GRACE if self.paid else timedelta()
-        step = next(step for step, day in self._open() if day + grace > known)
+        step = next(self._ahead(known, late))[0]
         months = months_between(self.plan.due(step - 1), today) + 1
         share = min(max(months, 0), self.plan.every)
         return round(abs(self.cents) * share / self.plan.every)

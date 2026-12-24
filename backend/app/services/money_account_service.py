@@ -32,6 +32,7 @@ from app.services.auth_service import utcnow
 from app.services.importing.values import read_iban
 from app.services.ledger import Ledger
 from app.services.money_access import MoneyAccess, reads_bookings
+from app.services.outlook_service import forget_accounts
 from app.services.sorting import resort_accounts, resort_iban
 
 MAX_ACCOUNTS = 50
@@ -237,6 +238,7 @@ class MoneyAccountService:
         """With every booking, file record and balance."""
         account = self.access.get_owned(account_id)
         iban = account.iban
+        forget_accounts(self.db, [account.id])
         self.db.delete(account)
         self.db.flush()
         resort_iban(self.db, iban)

@@ -1,0 +1,231 @@
+from datetime import date
+from unittest import TestCase
+
+from app.models.planning import Contract
+from app.services.bank_days import add_months
+from app.services.contract_book import Notice, notice_of
+from tests.money_support import MoneySetupMixin
+
+TODAY = date(2026, 11, 24)
+
+
+class NoticeTests(TestCase):
+    def notice(self, today: date = TODAY, **fields) -> Notice | None:
+        fields = {"notice_unit": "months", "renews_months": 0} | fields
+        return notice_of(Contract(name="x", amount_cents=-1, every_months=1, due_on=TODAY, **fields), today)
+
+    def test_three_months_to_the_end_of_the_year(self):
+        fields = {"term_ends_on": date(2026, 12, 31), "notice_count": 3, "renews_months": 12}
+        self.assertEqual(
+            self.notice(date(2026, 9, 30), **fields),
+            Notice(date(2026, 9, 30), date(2026, 12, 31), date(2027, 12, 31)),
+        )
+        # The day has passed: it is about the year after
+        self.assertEqual(
+            self.notice(date(2026, 10, 1), **fields),
+            Notice(date(2027, 9, 30), date(2027, 12, 31), date(2028, 12, 31)),
+        )
+
+    def test_weeks_and_no_notice_at_all(self):
+        self.assertEqual(
+            self.notice(term_ends_on=date(2026, 12, 31), notice_count=2, notice_unit="weeks"),
+            Notice(date(2026, 12, 17), date(2026, 12, 31), None),
+        )
+        self.assertEqual(self.notice(term_ends_on=date(2026, 12, 31)).by, date(2026, 12, 31))
+
+    def test_nothing_to_say(self):
+        self.assertIsNone(self.notice())
+        self.assertIsNone(self.notice(term_ends_on=date(2026, 12, 31), ends_on=date(2026, 12, 31)))
+        self.assertIsNone(self.notice(term_ends_on=date(2026, 12, 1), notice_count=1))
+
+    def test_the_end_of_february(self):
+        notice = self.notice(term_ends_on=date(2027, 2, 28), notice_count=1, renews_months=1)
+        self.assertEqual((notice.by, notice.otherwise), (date(2027, 1, 31), date(2027, 3, 31)))
+
+
+class ContractTests(MoneySetupMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.giro = self.account(visibility="shared")
+
+    def pay(self, name: str, cents, day: int, months: int = 4, every: int = 1, last=date(2026, 11, 1), account=None):
+        """Regular payments up to the month of `last`; the ids, the latest first."""
+        amounts = [cents] * months if isinstance(cents, int) else cents
+        return [
+            self.book(account or self.giro, add_months(last, -step * every, day), amount, name)["id"]
+            for step, amount in enumerate(amounts)
+        ]
+
+    def read(self, client=None) -> dict:
+        response = (client or self.alex).get("/v1/contracts")
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def add(self, client=None, **fields) -> dict:
+        body = {"account_id": self.giro, "name": "Miete", "amount_cents": -95000, "every_months": 1}
+        response = (client or self.alex).post("/v1/contracts", json=body | {"due_on": "2026-12-01"} | fields)
+        self.assertEqual(response.status_code, 201, response.text)
+        return response.json()
+
+    def accept(self, *booking_ids: int, client=None):
+        return (client or self.alex).post("/v1/contracts/suggestions/accept", json={"booking_ids": booking_ids})
+
+    def test_what_is_found_is_taken_over_with_a_tap(self):
+        rent = self.pay("Hausverwaltung Nord", -95000, 2)
+        for day in (3, 9, 12, 20):
+            self.pay("Bäcker", [-420, -380, -510, -390], day)
+        found = self.read()["suggestions"]
+        self.assertEqual(
+            [(s["name"], s["amount_cents"], s["every_months"]) for s in found], [("Hausverwaltung Nord", -95000, 1)]
+        )
+        self.assertEqual(
+            (found[0]["booking_id"], found[0]["next_on"], len(found[0]["payments"])), (rent[0], "2026-12-02", 4)
+        )
+
+        self.assertEqual(self.accept(rent[0]).status_code, 200)
+        answer = self.read(self.sam)
+        self.assertEqual(answer["suggestions"], [])
+        contract = answer["contracts"][0]
+        self.assertEqual(
+            (contract["state"], contract["next_on"], contract["amount_cents"]), ("runs", "2026-12-02", -95000)
+        )
+        self.assertEqual([payment["booking_id"] for payment in contract["payments"]], rent)
+        self.assertEqual(answer["monthly_costs_cents"], 95000)
+        self.refused(self.accept(rent[0]), 409, "suggestion_gone")
+
+    def test_a_refused_suggestion_stays_away_until_it_is_wanted(self):
+        rent = self.pay("Hausverwaltung Nord", -95000, 2)
+        refused = self.alex.post("/v1/contracts/suggestions/dismiss", json={"booking_id": rent[0]})
+        self.assertEqual(refused.status_code, 200, refused.text)
+        self.assertEqual((self.read()["suggestions"], self.read()["contracts"]), ([], []))
+
+        self.assertEqual(self.alex.delete(f"/v1/contracts/{refused.json()['contract_id']}").status_code, 204)
+        self.assertEqual(len(self.read()["suggestions"]), 1)
+
+        self.alex.post("/v1/contracts/suggestions/dismiss", json={"booking_id": rent[0]})
+        made = self.add(booking_id=rent[1], due_on="2026-12-02")
+        self.assertEqual(len(made["payments"]), 4)
+        self.assertEqual(len(self.read()["contracts"]), 1)
+
+    def test_a_contract_typed_in_first_gets_its_payments(self):
+        typed = self.add(name="Unsere Wohnung", amount_cents=-94000)
+        self.assertEqual((typed["payments"], typed["next_on"]), ([], "2026-12-01"))
+        rent = self.pay("Hausverwaltung Nord", -95000, 1)
+        found = self.read()["suggestions"]
+        self.assertEqual(found[0]["resembles"], typed["id"])
+        self.assertEqual(self.accept(rent[0]).json()["contract_ids"], [typed["id"]])
+        contract = self.read()["contracts"][0]
+        self.assertEqual((contract["name"], len(contract["payments"])), ("Unsere Wohnung", 4))
+
+    def test_a_new_price_counts_from_the_next_payment(self):
+        self.pay("Streamhaus", [-1299, -999, -999, -999], 10)
+        contract = self.add(name="Streamhaus", amount_cents=-999, due_on="2026-12-10")
+        self.assertEqual((contract["amount_cents"], contract["next_on"]), (-999, "2026-12-10"))
+        self.assertEqual(contract["new_price"], {"on": "2026-11-10", "before_cents": -999, "after_cents": -1299})
+
+        changed = self.alex.patch(f"/v1/contracts/{contract['id']}", json={"amount_cents": -1299}).json()
+        self.assertEqual(
+            (changed["amount_cents"], changed["due_on"], len(changed["payments"])), (-1299, "2026-12-10", 4)
+        )
+        # What is left out stays
+        renamed = self.alex.patch(f"/v1/contracts/{contract['id']}", json={"name": "Filme", "note": "Familie"}).json()
+        self.assertEqual((renamed["amount_cents"], renamed["name"], renamed["note"]), (-1299, "Filme", "Familie"))
+
+    def test_yearly_costs_are_put_aside(self):
+        self.pay("Versicherung AG", -36000, 15, months=2, every=12, last=date(2026, 3, 1))
+        found = self.read()["suggestions"][0]
+        self.assertEqual((found["every_months"], found["next_on"]), (12, "2027-03-15"))
+        self.accept(found["booking_id"])
+        contract = self.read()["contracts"][0]
+        # March to November: the ninth of twelve months
+        self.assertEqual((contract["monthly_cents"], contract["set_aside_cents"]), (-3000, 27000))
+        changed = self.alex.patch(f"/v1/contracts/{contract['id']}", json={"reserve": "none"}).json()
+        self.assertEqual(changed["set_aside_cents"], 0)
+
+    def test_what_did_not_come_rests_and_what_was_cancelled_ends(self):
+        gym = self.add(name="Studio", amount_cents=-2500, due_on="2026-08-05")
+        self.pay("Studio", -2500, 5, last=date(2026, 8, 1))
+        # Something else shows that the bookings go on
+        self.book(self.giro, date(2026, 11, 23), -700, "Bäcker")
+        self.assertEqual((self.read()["contracts"][0]["state"], self.read()["monthly_costs_cents"]), ("rests", 0))
+
+        self.alex.patch(f"/v1/contracts/{gym['id']}", json={"ends_on": "2026-08-31"})
+        contract = self.read()["contracts"][0]
+        self.assertEqual((contract["state"], contract["next_on"], contract["paid_after_end"]), ("ended", None, None))
+        self.book(self.giro, date(2026, 11, 5), -2500, "Studio")
+        self.assertEqual(self.read()["contracts"][0]["paid_after_end"]["day"], "2026-11-05")
+
+    def test_the_last_day_to_cancel(self):
+        phone = self.add(name="Handy", amount_cents=-1999, term_ends_on="2027-01-28", notice_count=1, renews_months=1)
+        self.assertEqual(
+            phone["notice"],
+            {"by": "2026-12-28", "ends_on": "2027-01-28", "otherwise": "2027-02-28", "soon": True},
+        )
+        later = self.alex.patch(f"/v1/contracts/{phone['id']}", json={"term_ends_on": "2028-01-28"}).json()
+        self.assertFalse(later["notice"]["soon"])
+
+    def test_the_category_and_what_follows_from_it(self):
+        pay = self.pay("Werk GmbH", 310000, 28, last=date(2026, 10, 1))
+        self.alex.patch(f"/v1/bookings/{pay[0]}", json={"category": "salary"})
+        self.accept(pay[0])
+        contract = self.read()["contracts"][0]
+        self.assertEqual(
+            (contract["category"], contract["category_chosen"], contract["kind"], contract["is_payday"]),
+            ("salary", False, "income", True),
+        )
+        changed = self.alex.patch(
+            f"/v1/contracts/{contract['id']}", json={"category": "benefits", "is_payday": False}
+        ).json()
+        self.assertEqual((changed["category_chosen"], changed["is_payday"], changed["kind"]), (True, False, "income"))
+        self.refused(
+            self.alex.patch(f"/v1/contracts/{contract['id']}", json={"category": "own-99"}), 404, "category_not_found"
+        )
+
+    def test_private_contracts_do_not_exist_for_others(self):
+        private = self.account(name="Privat")
+        self.pay("Hausverwaltung Nord", -95000, 2, account=private)
+        contract = self.add(account_id=private, name="Hausverwaltung Nord", due_on="2026-12-02")
+        self.assertEqual(self.read(self.sam)["contracts"], [])
+        self.assertEqual(self.read(self.sam)["monthly_costs_cents"], 0)
+        path = f"/v1/contracts/{contract['id']}"
+        self.refused(self.sam.patch(path, json={"name": "x"}), 404, "contract_not_found")
+        self.refused(self.sam.delete(path), 404, "contract_not_found")
+        body = {"name": "x", "amount_cents": -1, "every_months": 1, "due_on": "2026-12-01"}
+        self.refused(
+            self.sam.post("/v1/contracts", json=body | {"account_id": private}), 404, "money_account_not_found"
+        )
+        # A balance shows no contracts
+        self.alex.patch(f"/v1/accounts/{private}", json={"visibility": "balance"})
+        self.assertEqual(self.read(self.sam), self.read(self.sam) | {"contracts": [], "suggestions": []})
+        self.refused(self.sam.post("/v1/contracts", json=body | {"account_id": private}), 403, "balance_only")
+        # Nor can it be moved there, or a payment of it be followed
+        shared = self.add(client=self.sam)
+        self.refused(self.sam.patch(f"/v1/contracts/{shared['id']}", json={"account_id": private}), 403, "balance_only")
+        booking = self.book(private, date(2026, 11, 3), -500, "Geheim")
+        self.refused(
+            self.sam.post("/v1/contracts", json=body | {"account_id": self.giro, "booking_id": booking["id"]}),
+            404,
+            "booking_not_found",
+        )
+
+    def test_the_household_looks_after_shared_contracts_together(self):
+        contract = self.add()
+        self.assertEqual(self.sam.patch(f"/v1/contracts/{contract['id']}", json={"note": "Kaution"}).status_code, 200)
+        self.assertEqual(self.sam.delete(f"/v1/contracts/{contract['id']}").status_code, 204)
+
+    def test_refusals(self):
+        depot = self.account(name="Depot", kind="depot")
+        body = {"account_id": depot, "name": "x", "amount_cents": -1, "every_months": 1, "due_on": "2026-12-01"}
+        self.refused(self.alex.post("/v1/contracts", json=body), 409, "no_bookings_here")
+        self.refused(
+            self.alex.post("/v1/contracts", json=body | {"account_id": self.giro, "amount_cents": 0}),
+            422,
+            "amount_zero",
+        )
+        response = self.alex.post("/v1/contracts", json=body | {"account_id": self.giro, "every_months": 5})
+        self.assertEqual(response.status_code, 422)
+
+    def test_contracts_go_with_their_account(self):
+        contract = self.add()
+        self.assertEqual(self.alex.delete(f"/v1/accounts/{self.giro}").status_code, 204)
+        self.refused(self.alex.delete(f"/v1/contracts/{contract['id']}"), 404, "contract_not_found")

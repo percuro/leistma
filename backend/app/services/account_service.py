@@ -12,6 +12,7 @@ from app.models.api_token import ApiToken
 from app.models.invitation import Invitation
 from app.models.money import Balance, Booking, FileImport, MoneyAccount, SortingRule
 from app.models.oidc_state import OidcLoginState
+from app.models.planning import Contract, PlanningSettings
 from app.models.user import AUTH_OIDC, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import SessionRead
@@ -20,6 +21,7 @@ from app.services.auth_service import AccountError, AuthService, clear_session_c
 from app.services.client_address import client_ip
 from app.services.devices import describe_user_agent
 from app.services.login_rate_limiter import login_rate_limiter
+from app.services.outlook_service import forget_accounts
 from app.services.sorting import resort_iban
 
 EXPORT_FORMAT = "account-export/1"
@@ -168,11 +170,14 @@ class AccountService:
                 Invitation.used_at.is_(None),
             )
         )
-        ibans = self.db.scalars(select(MoneyAccount.iban).where(MoneyAccount.owner_id == user.id)).all()
+        owned = self.db.scalars(select(MoneyAccount).where(MoneyAccount.owner_id == user.id)).all()
+        ibans = [account.iban for account in owned]
+        forget_accounts(self.db, [account.id for account in owned])
         # Bookings, files and balances go with them
         self.db.execute(delete(MoneyAccount).where(MoneyAccount.owner_id == user.id))
         self.db.execute(delete(SortingRule).where(SortingRule.owner_id == user.id))
         resort_iban(self.db, *ibans)
+        self.db.execute(delete(PlanningSettings).where(PlanningSettings.user_id == user.id))
         self.db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
         self.repository.delete_sessions(user.id, commit=False)
         # The provider's subject could otherwise still log in to the empty account
@@ -241,6 +246,7 @@ class AccountService:
                     select(SortingRule).where(SortingRule.owner_id == uid).order_by(SortingRule.id)
                 )
             ],
+            "planning": _row_export(planning) if (planning := self.db.get(PlanningSettings, uid)) else None,
             "security_log": security_log.export_rows(self.db, user),
         }
 
@@ -261,6 +267,7 @@ def _money_export(db: Session, account: MoneyAccount) -> dict:
             _row_export(booking) | ({"trade": _trade_export(booking)} if booking.trade else {})
             for booking in rows(Booking, Booking.booked_on, Booking.id)
         ],
+        "contracts": [_row_export(contract) for contract in rows(Contract, Contract.id)],
     }
 
 

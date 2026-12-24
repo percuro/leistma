@@ -19,10 +19,13 @@ from app.schemas.money import (
     ReviewRead,
     Sorted,
 )
+from app.schemas.planning import MonthRead
 from app.services.booking_service import BookingService
+from app.services.month_service import MonthService
 from app.services.review_service import ReviewService
 
 router = APIRouter()
+_MONTH = r"^(19|20|21)\d{2}-(0[1-9]|1[0-2])$"
 
 
 def _service(
@@ -35,7 +38,7 @@ def _service(
 def list_bookings(
     account_id: int | None = None,
     category: str | None = Query(default=None, max_length=32, description='A category, or "none" for unsorted ones'),
-    month: str | None = Query(default=None, pattern=r"^(19|20|21)\d{2}-(0[1-9]|1[0-2])$"),
+    month: str | None = Query(default=None, pattern=_MONTH),
     q: str | None = Query(default=None, max_length=100, description="Words of the booking, or an amount"),
     before: str | None = Query(default=None, max_length=40, description="`next` of the page before"),
     service: BookingService = Depends(_service),
@@ -52,6 +55,17 @@ def create_booking(data: BookingCreate, service: BookingService = Depends(_servi
 def review(user: User = Depends(require_user), db: Session = Depends(get_db), today: date = Depends(get_today)):
     """What waits for an answer: lines in doubt, payees without a category, gaps."""
     return ReviewService(db, user, today).read()
+
+
+@router.get("/month", response_model=MonthRead)
+def month_at_a_glance(
+    month: str = Query(pattern=_MONTH),
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+    today: date = Depends(get_today),
+):
+    """What was spent on what, beside what is usual."""
+    return MonthService(db, user, today).read(month)
 
 
 @router.post("/sort", response_model=Sorted)

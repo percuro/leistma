@@ -10,11 +10,13 @@ from app.api.routers.admin import router as admin_router
 from app.api.routers.auth import router as auth_router
 from app.api.routers.bookings import router as bookings_router
 from app.api.routers.categories import router as categories_router
+from app.api.routers.contracts import router as contracts_router
 from app.api.routers.health import router as health_router
 from app.api.routers.imports import router as imports_router
 from app.api.routers.invitations import router as invitations_router
 from app.api.routers.meta import router as meta_router
 from app.api.routers.oidc import router as oidc_router
+from app.api.routers.outlook import router as outlook_router
 from app.api.routers.overview import router as overview_router
 from app.api.routers.setup import router as setup_router
 from app.config import APP_NAME, api_docs_enabled
@@ -49,6 +51,8 @@ app.include_router(accounts_router, prefix="/v1/accounts", tags=["accounts"], de
 app.include_router(imports_router, prefix="/v1/imports", tags=["imports"], dependencies=protected)
 app.include_router(bookings_router, prefix="/v1/bookings", tags=["bookings"], dependencies=protected)
 app.include_router(categories_router, prefix="/v1", tags=["categories"], dependencies=protected)
+app.include_router(contracts_router, prefix="/v1/contracts", tags=["contracts"], dependencies=protected)
+app.include_router(outlook_router, prefix="/v1", tags=["outlook"], dependencies=protected)
 app.include_router(admin_router, prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 app.include_router(overview_router, prefix="/v1/overview", tags=["overview"], dependencies=protected)
 
