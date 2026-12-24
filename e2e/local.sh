@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Build the image and run every end-to-end test against it, on this machine.
 #
-#   e2e/local.sh                 both browsers; each in two parts, all four at the same time (about a minute)
+#   e2e/local.sh                 both browsers; each in three parts, all six at the same time (two to three minutes)
 #   e2e/local.sh chromium        one of them (chromium or webkit)
 #   e2e/local.sh all tests/keys.spec.ts     only these tests (further arguments go to Playwright)
 #   ENGINE=docker e2e/local.sh   with Docker instead of Podman
 #   E2E_SERVER_LOG=server e2e/local.sh   keep what the instances logged: server-chromium-design.log …
 #   E2E_SHOTS=/some/folder e2e/local.sh  chromium tests/design.spec.ts   pictures of every page
 #
-# Every part has an instance of its own (ports 8000, 8010, 8030, 8040); Dex (5556) runs on the host
+# Every part has an instance of its own (ports 8000 to 8060); Dex (5556) runs on the host
 # network. Chromium runs from e2e/node_modules; WebKit runs inside the Playwright container, so it
 # also works on systems where WebKit cannot start.
 # Everything it starts is removed at the end.
@@ -24,10 +24,13 @@ case "$only" in
 esac
 # About the same time each; a test file that is not named here belongs to "rest".
 # The ports are known to Dex (e2e/oidc/dex.yaml).
-declare -A files=([design]="design oidc")
-declare -A port=([chromium-design]=8000 [chromium-rest]=8010 [webkit-design]=8030 [webkit-rest]=8040)
-groups=(design rest)
-# Single files are not worth two instances
+declare -A files=([design]="design oidc" [a11y]="accessibility")
+declare -A port=(
+  [chromium-design]=8000 [chromium-rest]=8010 [chromium-a11y]=8050
+  [webkit-design]=8030 [webkit-rest]=8040 [webkit-a11y]=8060
+)
+groups=(design a11y rest)
+# Single files are not worth several instances
 [ $# -gt 0 ] && groups=(rest)
 parts=()
 for browser in "${browsers[@]}"; do for group in "${groups[@]}"; do parts+=("$browser-$group"); done; done

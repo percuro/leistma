@@ -141,13 +141,21 @@ class Ledger:
             return None
         return known[0].start + self._sum(account_id, day)
 
+    def _missing(self, account_id: int, earlier: Known, later: Known) -> int:
+        """What the bookings between two known balances do not explain.
+
+        Before the first booking there is nothing to miss: savings whose balance is typed in once a
+        month are complete that way."""
+        days = self._days.get(account_id)
+        return later.start - earlier.start if days and days[0] <= later.day else 0
+
     def gaps(self, account_id: int) -> list[Gap]:
         if not self.accounts[account_id].has_bookings:
             return []
         return [
-            Gap(earlier.day, later.day, later.start - earlier.start)
+            Gap(earlier.day, later.day, missing)
             for earlier, later in pairwise(self.known.get(account_id, []))
-            if earlier.start != later.start
+            if (missing := self._missing(account_id, earlier, later))
         ]
 
     def check(self, account_id: int, import_id: int) -> tuple[str, int | None]:
@@ -157,7 +165,7 @@ class Ledger:
         own = [position for position, item in enumerate(known) if item.import_id == import_id]
         if not own:
             return "missing", None
-        steps = [known[position].start - known[position - 1].start for position in own if position > 0]
+        steps = [self._missing(account_id, known[position - 1], known[position]) for position in own if position > 0]
         if not steps:
             return "first", None
         missing = sum(steps)

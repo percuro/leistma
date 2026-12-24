@@ -39,6 +39,12 @@ class SortingTest(MoneySetupMixin, unittest.TestCase):
             ("Freundeskreis", "Belohnung", 100, None),
             ("Bundesagentur Familienkasse", "KG 123", 100, "benefits"),
             ("Shellac Studio", "", -100, None),
+            ("Lindner Verwaltung", "Miete 12/2026 Wohnung 4", -100, "housing"),
+            ("Lindner Verwaltung", "Vermietetes Zimmer", -100, None),
+            ("Lindner Verwaltung", "Miete zurück", 100, None),
+            ("Ferienbank", "Kreditrate 7", -100, "loan"),
+            # Who is paid says more than what for
+            ("ADAC", "Versicherung", -100, "car"),
         ):
             with self.subTest(name=name):
                 self.assertEqual(self.book(self.giro, DAY, cents, name, purpose=purpose)["category"], category)
@@ -181,11 +187,22 @@ class ReviewTest(MoneySetupMixin, unittest.TestCase):
         self.book(self.giro, DAY, -1, "Hofladen Ott", category="gifts")
         self.book(self.giro, DAY, -1, "Hofladen Beck")
         (unsorted,) = self.review()["unsorted"]
-        self.assertEqual(unsorted["suggestions"][0], "gifts")
+        self.assertEqual((unsorted["suggestions"][0], unsorted["guess"]), ("gifts", "gifts"))
         self.assertEqual(len(unsorted["suggestions"]), 3)
         income = self.account(name="Zweites")
         self.book(income, DAY, 500000, "Unbekannt")
-        self.assertIn("other_income", self.review()["unsorted"][0]["suggestions"])
+        unknown = self.review()["unsorted"][0]
+        self.assertIn("other_income", unknown["suggestions"])
+        # Nothing speaks for one of them
+        self.assertIsNone(unknown["guess"])
+
+    def test_a_payment_within_the_household_looks_like_a_transfer(self):
+        self.book(self.giro, DAY, 80000, "Sam Beispiel")
+        self.book(self.giro, DAY, -4000, "Samstagsmarkt")
+        found = {u["payee"]: u for u in self.review()["unsorted"]}
+        self.assertEqual(
+            {payee.split()[0]: u["guess"] for payee, u in found.items()}, {"sam": "transfer", "samstagsmarkt": None}
+        )
 
     def test_payments_nobody_can_be_told_from_are_asked_one_by_one(self):
         for n in (1, 2):

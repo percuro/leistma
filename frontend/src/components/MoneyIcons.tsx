@@ -57,3 +57,27 @@ export const PercentIcon = () => (
 export const EyeIcon = () => (
   <svg {...base}><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z" /><circle cx="12" cy="12" r="2.800" /></svg>
 );
+export const BusIcon = () => (
+  <svg {...base}><rect x="4" y="4" width="16" height="14" rx="2.500" /><path d="M4 12h16M7.500 18v2.500M16.500 18v2.500M8 15h.01M16 15h.01" /></svg>
+);
+export const ShirtIcon = () => (
+  <svg {...base}><path d="M9 4L4 6.500 3 11l3.500.500V20h11v-8.500L21 11l-1-4.500L15 4a3 3 0 0 1-6 0z" /></svg>
+);
+export const GiftIcon = () => (
+  <svg {...base}><rect x="4" y="11" width="16" height="9" rx="1" /><path d="M3 7.500h18V11H3zM12 7.500V20M12 7.500S11 3 8.500 3 6.500 7.500 12 7.500zM12 7.500S13 3 15.500 3s2 4.500-3.500 4.500z" /></svg>
+);
+export const SuitcaseIcon = () => (
+  <svg {...base}><rect x="3" y="8" width="18" height="12" rx="2" /><path d="M9 8V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V8M7.500 8v12M16.500 8v12" /></svg>
+);
+export const NoteIcon = () => (
+  <svg {...base}><rect x="2.500" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.500" /><path d="M6 12h.01M18 12h.01" /></svg>
+);
+export const TagIcon = () => (
+  <svg {...base}><path d="M4 4h7.500L20 12.500a1.500 1.500 0 0 1 0 2L14.500 20a1.500 1.500 0 0 1-2 0L4 11.500z" /><path d="M8 8h.01" /></svg>
+);
+export const QuestionIcon = () => (
+  <svg {...base}><circle cx="12" cy="12" r="9" /><path d="M9.500 9.500a2.500 2.500 0 1 1 3.700 2.200c-.800.450-1.200.900-1.200 1.800M12 16.800h.01" /></svg>
+);
+export const FileIcon = () => (
+  <svg {...base}><path d="M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></svg>
+);

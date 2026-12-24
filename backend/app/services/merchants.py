@@ -44,10 +44,27 @@ _LIST: dict[str, str] = {
     "taxes": "finanzamt, bundeskasse, finanzkasse, stadtkasse, gemeindekasse, landeskasse",
     "cash": "bargeldauszahlung, geldautomat, bargeldabhebung",
 }
+# What payers themselves write as the purpose, whoever the money goes to: a landlord is on no list.
+# Only words that leave no doubt; whole words, only for money that goes out.
+_PURPOSES: dict[str, str] = {
+    "housing": "miete, kaltmiete, warmmiete, mietzahlung, hausgeld, nebenkosten, grundsteuer",
+    "energy": "strom, stromabschlag, gasabschlag, fernwärme, fernwaerme, heizkosten, wasser abwasser",
+    "loan": "darlehen, darlehensrate, kreditrate, tilgung, autokredit, baufinanzierung, ratenkredit, annuität",
+    "investing": "sparplan, wertpapiersparplan, etf sparplan",
+    "insurance": "versicherung, versicherungsbeitrag, haftpflicht, haftpflichtversicherung, hausratversicherung, "
+    "kfz-versicherung, lebensversicherung, berufsunfähigkeitsversicherung",
+    "children": "kitagebühr, kitagebühren, kitabeitrag, kindergartenbeitrag, elternbeitrag, schulgeld, hortgebühren",
+    "taxes": "einkommensteuer, steuernachzahlung, kfz-steuer, kraftfahrzeugsteuer",
+    "gifts": "spende, patenschaft",
+    "fees": "kontoführung, kontofuehrung, kontoführungsentgelt, kartenentgelt",
+}
+
+
+def _longest_first(lists: dict[str, str]) -> tuple[tuple[str, str], ...]:
+    found = ((name.strip(), category) for category, names in lists.items() for name in names.split(","))
+    return tuple(sorted(found, key=lambda entry: -len(entry[0])))
+
+
 # Longer names first: "aldi talk" is no supermarket, "enbw mobility" no electricity bill
-MERCHANTS: tuple[tuple[str, str], ...] = tuple(
-    sorted(
-        ((name.strip(), category) for category, names in _LIST.items() for name in names.split(",")),
-        key=lambda entry: -len(entry[0]),
-    )
-)
+MERCHANTS = _longest_first(_LIST)
+PURPOSES = _longest_first(_PURPOSES)

@@ -40,6 +40,12 @@ export interface Format {
   decimal(value: number, digits: number): string;
   /** A whole number with separators: "48.210", "48,210" */
   number(value: number): string;
+  /** Cents as whole euros, for an overview: "1.119 €", "€1,119" */
+  euros(cents: number): string;
+  /** Cents to the cent, for a single booking: "−64,35 €", "−€64.35" */
+  amount(cents: number): string;
+  /** "Giro, Tagesgeld und Depot" */
+  list(words: string[]): string;
 }
 
 const utcDay = (iso: string) => {
@@ -72,7 +78,19 @@ export function createFormat(lang: Language): Format {
   const times = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const rowDays = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const rowDaysWithYear = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  const numbers = new Intl.NumberFormat(locale);
+  const lists = new Intl.ListFormat(locale, { type: 'conjunction' });
+  // Only the digits from Intl: where the sign and the currency stand would change with the region (de-AT)
+  const [wholeEuros, exactEuros] = [0, 2].map(
+    (digits) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', minimumFractionDigits: digits, maximumFractionDigits: digits }),
+  );
+  const digitsOf = (value: number, shape: Intl.NumberFormat) =>
+    shape.formatToParts(Math.abs(value)).filter(({ type }) => type !== 'currency' && type !== 'literal').map(({ value: part }) => part).join('');
+  const money = (cents: number, shape: Intl.NumberFormat) => {
+    const digits = digitsOf(cents / 100, shape);
+    // A real minus sign, and none before a zero that only rounding made
+    const minus = cents < 0 && /[1-9]/.test(digits) ? '−' : '';
+    return lang === 'de' ? `${minus}${digits}\u00a0€` : `${minus}€${digits}`;
+  };
   // "Di." → "Di": a column is narrow
   const weekday = (iso: string) => weekdays.format(utcDay(iso)).replace(/\.$/, '');
   return {
@@ -100,6 +118,9 @@ export function createFormat(lang: Language): Format {
     },
     decimal: (value, digits) =>
       new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value),
-    number: (value) => numbers.format(value),
+    number: (value) => (value < 0 ? '−' : '') + digitsOf(value, wholeEuros),
+    euros: (cents) => money(cents, wholeEuros),
+    amount: (cents) => money(cents, exactEuros),
+    list: (words) => lists.format(words),
   };
 }

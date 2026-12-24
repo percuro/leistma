@@ -10,7 +10,7 @@ from app.models.money import ROW_DOUBT, Booking, FileImport, ImportRow, MoneyAcc
 from app.models.user import User
 from app.schemas.money import DoubtRead, GapRead, ReviewRead, UnsortedRead
 from app.services.booking_service import read_booking
-from app.services.categories import BUILT_IN, EXPENSE
+from app.services.categories import BUILT_IN, EXPENSE, TRANSFER
 from app.services.ledger import Gap, Ledger
 from app.services.money_access import MoneyAccess, readable
 from app.services.sorting import by_hand
@@ -101,6 +101,13 @@ class ReviewService:
             total=len(doubts) + len(payees) + len(gaps),
         )
 
+    def _household(self) -> set[str]:
+        """What a payment within the household says without the IBAN of both accounts: a first name or an account."""
+        people = self.db.scalars(select(User.display_name))
+        accounts = self.db.scalars(select(MoneyAccount.name).where(MoneyAccount.id.in_(self._mine)))
+        first_names = {name.split()[0].casefold() for name in people if name.strip()}
+        return first_names | {" ".join(name.casefold().split()) for name in accounts}
+
     def _unsorted(self, payees: list[str]) -> list[UnsortedRead]:
         keys = [payee for payee in payees if not payee.startswith("#")]
         single = [int(payee[1:]) for payee in payees if payee.startswith("#")]
@@ -117,7 +124,7 @@ class ReviewService:
             .order_by(Booking.booked_on.desc(), Booking.id.desc())
         ):
             bookings[booking.payee_key or f"#{booking.id}"].append(booking)
-        suggest = _Suggestions(by_hand(self.db, readable(self.user_id)))
+        suggest = _Suggestions(by_hand(self.db, readable(self.user_id)), self._household())
         return [
             UnsortedRead(
                 payee=payee,
@@ -125,30 +132,38 @@ class ReviewService:
                 count=len(bookings[payee]),
                 sum_cents=sum(booking.amount_cents for booking in bookings[payee]),
                 latest=read_booking(bookings[payee][0]),
-                suggestions=suggest.of(bookings[payee][0]),
+                **suggest.of(bookings[payee][0]),
             )
             for payee in payees
         ]
 
 
 class _Suggestions:
-    """From what the person sees sorted by hand: the same payee, one with the same first word,
-    then what is chosen most often."""
+    """From what the person sees sorted by hand: the same payee, someone of the household,
+    a payee with the same first word, then what is chosen most often."""
 
-    def __init__(self, choices: dict[str, Counter[str]]):
+    def __init__(self, choices: dict[str, Counter[str]], household: set[str]):
         self.choices = choices
+        self.household = household
         self.first_words: dict[str, Counter[str]] = defaultdict(Counter)
         self.all: Counter[str] = Counter()
         for payee, counts in choices.items():
             self.first_words[payee.split()[0]].update(counts)
             self.all.update(counts)
 
-    def of(self, booking: Booking) -> list[str]:
+    def _at_home(self, payee: str) -> bool:
+        words = payee.casefold().split()
+        return " ".join(words) in self.household or not self.household.isdisjoint(words)
+
+    def of(self, booking: Booking) -> dict[str, object]:
         spent = booking.amount_cents < 0
         found: list[str] = []
         if booking.payee_key:
             found += [key for key, _ in self.choices.get(booking.payee_key, Counter()).most_common()]
+            if self._at_home(booking.counterparty):
+                found.append(TRANSFER)
             found += [key for key, _ in self.first_words.get(booking.payee_key.split()[0], Counter()).most_common()]
+        guess = found[0] if found else None
         # Own categories are not in BUILT_IN; they are mostly for expenses
         found += [key for key, _ in self.all.most_common() if (BUILT_IN.get(key, EXPENSE) == EXPENSE) == spent]
-        return list(dict.fromkeys([*found, *_COMMON[spent]]))[:SUGGESTIONS]
+        return {"guess": guess, "suggestions": list(dict.fromkeys([*found, *_COMMON[spent]]))[:SUGGESTIONS]}

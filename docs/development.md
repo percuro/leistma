@@ -101,7 +101,7 @@ Accessibility: `design.spec.ts` and `accessibility.spec.ts` scan pages and dialo
 
 ## All of it locally
 
-`e2e/local.sh` builds the image and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). Each runs in two parts at the same time, every part against an instance of its own; Dex is shared. That takes four ports (8000, 8010, 8030 and 8040). It uses Podman, or Docker with `ENGINE=docker`. Run it before every commit that changes behaviour; there is no CI yet.
+`e2e/local.sh` builds the image and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). Each runs in three parts at the same time, every part against an instance of its own; Dex is shared. That takes six ports (8000, 8010, 8030, 8040, 8050 and 8060). It uses Podman, or Docker with `ENGINE=docker`. Run it before every commit that changes behaviour; there is no CI yet.
 
 Without Docker, run `uvicorn app.web:application` with `FRONTEND_DIST=../frontend/dist` (after `npm run build`) and a fresh database instead. The first run creates the account through the setup page; later runs log in (`E2E_USERNAME`/`E2E_PASSWORD`, defaults in `e2e/global-setup.ts`).
 

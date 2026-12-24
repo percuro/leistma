@@ -249,6 +249,19 @@ class AddingUpTest(CountsMixin, MoneySetupMixin, unittest.TestCase):
         self.assertEqual(self.review()["gaps"], [])
         self.assertEqual(self.alex.get(f"/v1/imports/{done['id']}").json()["done"]["balance"], "ok")
 
+    def test_savings_without_bookings_miss_nothing(self):
+        savings = self.account(name="Tagesgeld", kind="savings")
+        for month, cents in ((8, 100000), (9, 118000), (10, 121000)):
+            self.alex.post(
+                f"/v1/accounts/{savings}/balances", json={"day": f"2026-{month:02}-28", "amount_cents": cents}
+            )
+        self.assertEqual(self.review()["gaps"], [])
+        # From the first booking on it has to add up: 30 euros came in, 100 are more on it
+        self.book(savings, date(2026, 11, 3), 3000, "Zinsen")
+        self.alex.post(f"/v1/accounts/{savings}/balances", json={"day": "2026-11-20", "amount_cents": 131000})
+        (gap,) = self.review()["gaps"]
+        self.assertEqual((gap["after"], gap["missing_cents"]), ("2026-10-28", 7000))
+
     def test_a_file_from_the_middle_of_a_day(self):
         noon = date(2026, 11, 9)
         self.read_in(self.giro, dkb_giro(SHOP, FUEL, balance=(noon, 191555)))

@@ -294,6 +294,8 @@ class UnsortedRead(BaseModel):
     latest: BookingRead
     # Best first; from what was sorted before
     suggestions: list[str]
+    # The first of them when it comes from the same or a similar payee, not only from habit
+    guess: str | None
 
 
 class ReviewRead(BaseModel):

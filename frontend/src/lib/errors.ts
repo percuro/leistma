@@ -11,7 +11,7 @@ export function isErrorDetail(value: unknown): value is ErrorDetail {
   return typeof value === 'object' && value !== null && typeof (value as ErrorDetail).code === 'string';
 }
 
-const DATE_PARAMS = new Set(['date']);
+const DATE_PARAMS = new Set(['date', 'day']);
 
 /** The server sends raw values; texts get them formatted (dates in local style). */
 function formatParams(params: Record<string, unknown>, format: Format): Record<string, unknown> {

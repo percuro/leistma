@@ -26,15 +26,17 @@ describe('translations', () => {
     expect(keys(en).sort()).toEqual(keys(de).sort());
   });
 
-  it('covers every error code of the login through a provider', () => {
+  it('covers every error code of the server', () => {
     // Callback errors travel in the URL fragment (/login#error=<code>), so they need a text too
     const codes = new Set<string>();
-    for (const file of files(BACKEND).filter((path) => /oidc|account|auth|setup|invitation|source/.test(path))) {
+    for (const file of files(BACKEND)) {
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/AppError\(\s*(?:status\.\w+|\d+),\s*"([a-z_]+)"/g)) codes.add(match[1]);
-      for (const match of source.matchAll(/(?:OidcFlowError|OidcError)\(\s*"([a-z_]+)"/g)) codes.add(match[1]);
+      for (const match of source.matchAll(/(?:OidcFlowError|OidcError|UnreadableFile)\(\s*"([a-z_]+)"/g)) codes.add(match[1]);
     }
-    expect(codes.size).toBeGreaterThan(20);
+    // What another app hears that comes with a key; nobody reads it here
+    for (const quiet of ['token_invalid', 'token_not_allowed', 'token_missing_scope']) codes.delete(quiet);
+    expect(codes.size).toBeGreaterThan(55);
     for (const messages of [de, en]) {
       expect([...codes].filter((code) => !messages.errors[code])).toEqual([]);
     }

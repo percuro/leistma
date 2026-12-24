@@ -47,7 +47,9 @@ A booking gets its category from the first of these that knows one:
 2. a payment between two accounts of the household, recognised by their IBANs: neither income nor expense
 3. a rule: "if the name or purpose contains …"; the person's own rules first, then those for everybody
 4. what was learned: two bookings of the same payee sorted by hand, and at least four out of five the same way
-5. a short list of well-known names, and words such as "salary"
+5. a short list of well-known names, and words such as "salary", "rent" or "loan" in the purpose
+
+What none of them knows is asked once per payee. A proposal is highlighted only when something speaks for it: the same or a similar payee was sorted before, or the payee has the name of somebody in the household.
 
 Everything runs on your own server. No booking leaves it, and there is no language model behind it.
 

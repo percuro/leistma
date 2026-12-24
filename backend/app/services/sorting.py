@@ -5,7 +5,7 @@ In this order, and never over a choice made by hand:
 1. to or from an account of the household: a transfer; purchases of securities: investing
 2. a rule somebody wrote ("always sort this payee there"), the personal ones first
 3. what people did before: the same payee sorted by hand at least twice, nearly always alike
-4. a short list of well-known names (services/merchants.py)
+4. a short list of well-known names, and of purposes that leave no doubt (services/merchants.py)
 
 Otherwise the booking waits in the review list. A shared account learns only from shared accounts:
 what somebody sorts on a private account shows nowhere else.
@@ -31,7 +31,7 @@ from app.models.money import (
 )
 from app.services import categories
 from app.services.importing.payee import shop, words
-from app.services.merchants import MERCHANTS
+from app.services.merchants import MERCHANTS, PURPOSES
 
 # How often a payee was sorted by hand, and how alike, until it goes without asking
 LEARNED_AFTER = 2
@@ -67,8 +67,15 @@ def _from_list(booking: Booking) -> str | None:
             return categories.BENEFITS
         if _SALARY.search(booking.purpose.casefold()):
             return categories.SALARY
-    name = f" {' '.join(words(shop(booking.counterparty, booking.purpose)))} "
-    return next((category for entry, category in MERCHANTS if f" {entry} " in name), None)
+    found = _look_up(shop(booking.counterparty, booking.purpose), MERCHANTS)
+    if found is None and booking.amount_cents < 0:
+        found = _look_up(booking.purpose, PURPOSES)
+    return found
+
+
+def _look_up(text: str, entries: tuple[tuple[str, str], ...]) -> str | None:
+    plain = f" {' '.join(words(text))} "
+    return next((category for entry, category in entries if f" {entry} " in plain), None)
 
 
 def learned_choices(counts: Counter[str]) -> tuple[str | None, bool]:
