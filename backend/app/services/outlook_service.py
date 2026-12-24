@@ -203,6 +203,11 @@ class Outlook:
 
     # ---------- For a rainy day ----------
 
+    @property
+    def has_fixed_costs(self) -> bool:
+        """Without any contract a month looks cheaper than it is: the rent is missing."""
+        return any(followed.runs and followed.kind == EXPENSE for followed in self._contracts)
+
     def emergency(self) -> EmergencyRead:
         standings = [(account.id, self._standings[account.id]) for account in self.emergency_accounts]
         amounts = [standing.amount_cents for _, standing in standings if standing is not None]

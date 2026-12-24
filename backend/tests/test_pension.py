@@ -1,6 +1,6 @@
 """Old age over the API: what is typed in, who sees what, and what comes out of it."""
 
-from datetime import date
+from datetime import date, timedelta
 from unittest import TestCase
 
 from sqlalchemy import func, select
@@ -85,6 +85,18 @@ class ResultTests(PensionMixin, TestCase):
         self.balance(savings, 1_000_000)
         self.assertGreater(self.at(self.pension())["low_cents"], less)
         self.assertEqual(self.profile(accounts=[])["mine"]["profile"]["savings_cents"], 0)
+
+    def test_what_a_month_costs_is_only_named_with_contracts(self):
+        for weeks in range(1, 13):
+            self.book(self.giro, TODAY - timedelta(weeks=weeks), -7_000, "Markt")
+        self.balance(self.giro, 100_000)
+        # Without the rent it would be far too little
+        self.assertIsNotNone(self.outlook()["emergency"]["need_cents"])
+        self.assertIsNone(self.pension()["mine"]["profile"]["need_hint_cents"])
+        self.contract("Miete", -90_000, TODAY + timedelta(days=5))
+        read = self.pension()["mine"]["profile"]["need_hint_cents"]
+        self.assertGreater(read, 90_000)
+        self.assertEqual(read, self.outlook()["emergency"]["need_cents"])
 
     def test_a_deleted_account_is_not_counted_any_more(self):
         depot = self.account(name="Depot", kind="depot")

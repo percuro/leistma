@@ -8,7 +8,7 @@ import type {
 } from '../lib/types';
 
 /** Everything about money stands below one key: a change can reach any of it. */
-const MONEY = 'money';
+export const MONEY = 'money';
 export const ACCOUNTS_KEY = [MONEY, 'accounts'] as const;
 export const WEALTH_KEY = [MONEY, 'wealth'] as const;
 export const REVIEW_KEY = [MONEY, 'review'] as const;

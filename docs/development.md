@@ -13,8 +13,9 @@ Dockerfile  single image: builds the frontend, serves it and the API (/api) with
 | `backend/app/services/importing/` | Reads files of the banks: `camt.py`, `csv_files.py`; no database (see [imports.md](imports.md)) |
 | `backend/app/services/money_access.py` | Who sees which account: every query for money goes through it |
 | `backend/app/services/import_service.py`, `sorting.py`, `ledger.py` | Duplicates and undo, categories, and whether balances add up |
+| `backend/app/services/pension/` | Works out old age, without a database: the law of each year in `rules_<year>.toml` with its sources, taxes, insurance, the projection (see [pension.md](pension.md)) |
 | `backend/app/errors.py` | `AppError`: every intended error has a stable `code` and `params` |
-| `frontend/src/pages/` | `TodayPage`, `BookingsPage`, `FixedPage`, `WealthPage`, `PensionPage` (still empty) and the pages for accounts; `ProfilePage` and `AdminPage` are rows, their sheets are in `account/` and `admin/` |
+| `frontend/src/pages/` | `TodayPage`, `BookingsPage`, `FixedPage`, `WealthPage`, `PensionPage` and the pages for accounts; the sheets of *Old age*, the profile and the administration are in `pension/`, `account/` and `admin/` |
 | `frontend/src/components/Columns.tsx`, `Spark.tsx`, `Tile.tsx`, `series.ts` | The building blocks for charts and tiles, and the fixed colour of each series |
 | `spike/` | A probe of the bank connection, resting; the app does not use it (see [groundwork.md](groundwork.md), German) |
 | `frontend/src/i18n/de.ts`, `en.ts` | All interface texts, including those for error codes |
@@ -102,7 +103,7 @@ Accessibility: `design.spec.ts`, `accessibility.spec.ts` and `money-pages.spec.t
 
 ## All of it locally
 
-`e2e/local.sh` builds the image and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). Each runs in four parts, every part against an instance of its own; Dex is shared. As many parts run at the same time as there is free memory for (about 1.2 GB each; `E2E_JOBS` sets another number). That takes eight ports (8000 to 8070, in tens). It uses Podman, or Docker with `ENGINE=docker`. Run it before every commit that changes behaviour; there is no CI yet.
+`e2e/local.sh` builds the image and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). Each runs in five parts, every part against an instance of its own; Dex is shared. As many parts run at the same time as there is free memory (about 1.2 GB each) and processors (three each) for; `E2E_JOBS` sets another number. That takes ten ports (8000 to 8090, in tens). It uses Podman, or Docker with `ENGINE=docker`. Run it before every commit that changes behaviour; there is no CI yet.
 
 Without Docker, run `uvicorn app.web:application` with `FRONTEND_DIST=../frontend/dist` (after `npm run build`) and a fresh database instead. The first run creates the account through the setup page; later runs log in (`E2E_USERNAME`/`E2E_PASSWORD`, defaults in `e2e/global-setup.ts`).
 

@@ -1,4 +1,4 @@
-import type { Booking, Category, Contract, Contracts, MoneyAccount, MonthGlance, Outlook, Review, Split, Wealth } from '../lib/types';
+import type { Pension, PensionAge, PensionMine, Booking, Category, Contract, Contracts, MoneyAccount, MonthGlance, Outlook, Review, Split, Wealth } from '../lib/types';
 
 /** Answers of the server for a small invented household. */
 export const GIRO: MoneyAccount = {
@@ -90,4 +90,35 @@ export const MONTH: MonthGlance = {
   month: '2026-12', months: ['2026-12', '2026-11'], known_on: '2026-12-19',
   spent: [{ category: 'groceries', amount_cents: 48600, usual_cents: 61000 }, { category: null, amount_cents: 1990, usual_cents: null }],
   spent_cents: 50590, usual_cents: 61000, income_cents: 250000, saved_cents: 20000,
+};
+
+const age = (at: number, low: number, high: number, verdict: PensionAge['verdict'], change: number): PensionAge => ({
+  age: at, year: 1985 + at, low_cents: low, high_cents: high, parts: { statutory_cents: low - 40000, company_cents: 10000, subsidised_cents: 0, own_cents: 30000 },
+  need_cents: 240000, verdict, pension_age_months: Math.max(at, 63) * 12, pension_change: change, pension_gross_cents: 180000, savings_cents: 9000000,
+});
+
+export const MINE: PensionMine = {
+  profile: {
+    born_on: '1985-04-12', need_cents: 240000, need_hint_cents: 231000, wish_age: null, insured_since: 2004, insurance: 'pensioner', premium_cents: null, children: [2019],
+    gets_child_allowance: true, church_tax: 0, accounts: [2], unknown: [], savings_cents: 500000, saving_cents: 25000, is_shared: false,
+  },
+  statements: [
+    { id: 2, stated_on: '2025-12-31', points: 245123, income_cents: 5400000, promised_cents: 190000 },
+    { id: 1, stated_on: '2024-12-31', points: 234000, income_cents: 5200000, promised_cents: null },
+  ],
+  provisions: [{ id: 5, name: 'Pensionskasse', kind: 'company', from_age: 67, amount_cents: 21000, increase_bp: 100, capital_cents: 0, monthly_cents: 0, stated_year: 2025 }],
+  compared: { promised_cents: 190000, worked_out_cents: 193000, age_months: 804 },
+};
+
+export const PENSION: Pension = {
+  person_id: 1, people: [{ id: 1, name: 'Alex', is_shared: false }, { id: 2, name: 'Sam', is_shared: true }], is_shown: true, missing: [],
+  need_cents: 240000, wish_age: null, stated_on: '2025-12-31',
+  ages: [age(63, 180000, 215000, 'short', -144), age(65, 199000, 238000, 'short', -72), age(67, 221000, 263000, 'tight', 0), age(70, 262000, 318000, 'enough', 180)],
+  scenarios: [{
+    id: 3, kind: 'part_time', from_year: 2028, months: 36, income_percent: 50, is_credited: true, saving_change_cents: 0, equity_cents: 0, relief_cents: 0, is_active: false, is_over: false,
+    effects: [{ age: 63, low_cents: -5400, high_cents: -6100 }, { age: 67, low_cents: -5700, high_cents: -6400 }],
+  }],
+  assumptions: { prices_bp: 200, return_low_bp: 200, return_high_bp: 500, adjustment_low_bp: 100, adjustment_high_bp: 200, last_age: 95, changed: false },
+  rules: { year: 2026, is_current: true, sources: [{ cite: '§ 77 SGB VI', url: 'https://www.gesetze-im-internet.de/sgb_6/__77.html' }] },
+  mine: MINE,
 };

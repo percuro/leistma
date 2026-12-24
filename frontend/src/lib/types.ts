@@ -574,3 +574,129 @@ export interface MonthGlance {
   income_cents: number;
   saved_cents: number;
 }
+
+export type Insurance = 'pensioner' | 'voluntary' | 'private';
+export type ProvisionKind = 'company' | 'civil_service' | 'riester' | 'savings_plan' | 'basis' | 'private' | 'other';
+export type ScenarioKind = 'part_time' | 'parental_leave' | 'house';
+
+export interface PensionProfile {
+  born_on: string | null;
+  need_cents: number | null;
+  /** What a month costs now, as far as it is known */
+  need_hint_cents: number | null;
+  wish_age: number | null;
+  insured_since: number | null;
+  insurance: Insurance;
+  premium_cents: number | null;
+  /** Their years of birth */
+  children: number[];
+  gets_child_allowance: boolean;
+  church_tax: 0 | 8 | 9;
+  /** Accounts that count, and those of them without a known balance */
+  accounts: number[];
+  unknown: number[];
+  savings_cents: number;
+  saving_cents: number;
+  is_shared: boolean;
+}
+
+export interface PensionStatement {
+  id: number;
+  stated_on: string;
+  /** Ten-thousandths of a point */
+  points: number;
+  income_cents: number;
+  promised_cents: number | null;
+}
+
+export interface ProvisionValues {
+  name: string;
+  kind: ProvisionKind;
+  from_age: number;
+  /** Null: worked out from what is in the contract and what goes in */
+  amount_cents: number | null;
+  increase_bp: number;
+  capital_cents: number;
+  monthly_cents: number;
+  stated_year: number | null;
+}
+
+export interface Provision extends ProvisionValues {
+  id: number;
+}
+
+export interface ScenarioValues {
+  kind: ScenarioKind;
+  from_year: number;
+  months: number;
+  income_percent: number;
+  is_credited: boolean;
+  saving_change_cents: number;
+  equity_cents: number;
+  relief_cents: number;
+  is_active: boolean;
+}
+
+export interface Scenario extends ScenarioValues {
+  id: number;
+  is_over: boolean;
+  /** What it changes a month, switched on or not */
+  effects: { age: number; low_cents: number; high_cents: number }[];
+}
+
+/** What there is a month if work ends at this age */
+export interface PensionAge {
+  age: number;
+  year: number;
+  low_cents: number;
+  high_cents: number;
+  /** They add up to the lower amount */
+  parts: { statutory_cents: number; company_cents: number; subsidised_cents: number; own_cents: number };
+  need_cents: number | null;
+  verdict: 'enough' | 'tight' | 'short' | null;
+  pension_age_months: number;
+  /** Thousandths: -144 is 14.4 % less */
+  pension_change: number;
+  pension_gross_cents: number | null;
+  savings_cents: number | null;
+}
+
+/** Hundredths of a percent a year */
+export interface PensionRates {
+  prices_bp: number;
+  return_low_bp: number;
+  return_high_bp: number;
+  adjustment_low_bp: number;
+  adjustment_high_bp: number;
+}
+
+export interface PensionAssumptions extends PensionRates {
+  last_age: number;
+  /** Something is not the default */
+  changed: boolean;
+}
+
+/** Only for the person it belongs to */
+export interface PensionMine {
+  profile: PensionProfile;
+  /** The latest one first */
+  statements: PensionStatement[];
+  provisions: Provision[];
+  /** What the letter promises at the regular age, beside the same thing worked out here */
+  compared: { promised_cents: number; worked_out_cents: number; age_months: number } | null;
+}
+
+export interface Pension {
+  person_id: number;
+  people: { id: number; name: string; is_shared: boolean }[];
+  is_shown: boolean;
+  missing: ('birthday' | 'statement' | 'years')[];
+  need_cents: number | null;
+  wish_age: number | null;
+  stated_on: string | null;
+  ages: PensionAge[];
+  scenarios: Scenario[];
+  assumptions: PensionAssumptions | null;
+  rules: { year: number; is_current: boolean; sources: { cite: string; url: string }[] };
+  mine: PensionMine | null;
+}

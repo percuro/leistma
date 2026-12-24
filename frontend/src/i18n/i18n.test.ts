@@ -32,6 +32,7 @@ describe('translations', () => {
     for (const file of files(BACKEND)) {
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/AppError\(\s*(?:status\.\w+|\d+),\s*"([a-z_]+)"/g)) codes.add(match[1]);
+      for (const match of source.matchAll(/_refuse\(\s*"([a-z_]+)"/g)) codes.add(match[1]);
       for (const match of source.matchAll(/(?:OidcFlowError|OidcError|UnreadableFile)\(\s*"([a-z_]+)"/g)) codes.add(match[1]);
     }
     // What another app hears that comes with a key; nobody reads it here

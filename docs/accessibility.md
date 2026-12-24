@@ -8,6 +8,7 @@ leistma aims at [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA: usable with 
 - **Changing pages:** after a change of page the focus moves to the start of the content, as after a page load, and screen readers announce the new page's heading. The window title names the page ("Heute · leistma").
 - **Charts in words:** every column of a chart is also a sentence ("Dezember 2026: Fixkosten 1.450 €"). Series are told apart by a legend and a fixed order, and *Other* is hatched instead of a fifth colour.
 - **The curve of the balance** is an image with a sentence: from when until when, the last known balance, and the lowest expected one. What is due on which day is a list below it.
+- **Income in old age** is a row of buttons, one per age, each with its amounts in words; what the chosen column is made of is a list below it.
 - **State in words:** a state is said in text. Messages and errors are live regions.
 - **Dialogs** (confirmations) are native modal dialogs: the focus stays inside, Escape closes them, and the focus returns to the button that opened them.
 - **Text size:** on iPhone and iPad the text follows the system text size, because an installed web app has no browser zoom; elsewhere the browser's zoom and font size work without sideways scrolling down to 320 px.

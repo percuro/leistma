@@ -409,13 +409,17 @@ class _OnePerson:
             **rates, last_age=self.assumed.last_age, changed=any(value is not None for value in stored)
         )
 
+    def _need_hint(self) -> int | None:
+        outlook = Outlook(self.db, self.user, self.today)
+        return outlook.emergency().need_cents if outlook.has_fixed_costs else None
+
     def _mine(self) -> MineRead:
         profile = self.profile
         plain = set(ProfileRead.model_fields) & set(ProfileUpdate.model_fields) - {"accounts"}
         return MineRead(
             profile=ProfileRead(
                 **{name: getattr(profile, name) for name in plain},
-                need_hint_cents=Outlook(self.db, self.user, self.today).emergency().need_cents,
+                need_hint_cents=self._need_hint(),
                 accounts=[account.id for account in self.accounts],
                 unknown=[account_id for account_id, value in self.values.items() if value is None],
                 savings_cents=self.savings_cents,

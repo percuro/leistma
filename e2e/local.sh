@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Build the image and run every end-to-end test against it, on this machine.
 #
-#   e2e/local.sh                 both browsers; each in four parts, as many at the same time as there is memory for
+#   e2e/local.sh                 both browsers; each in five parts, as many at the same time as the machine can take
 #   e2e/local.sh chromium        one of them (chromium or webkit)
 #   e2e/local.sh all tests/keys.spec.ts     only these tests (further arguments go to Playwright)
-#   E2E_JOBS=2 e2e/local.sh      so many parts at the same time, whatever memory there is
+#   E2E_JOBS=2 e2e/local.sh      so many parts at the same time, whatever the machine has
 #   ENGINE=docker e2e/local.sh   with Docker instead of Podman
 #   E2E_SERVER_LOG=server e2e/local.sh   keep what the instances logged: server-chromium-design.log …
 #   E2E_SHOTS=/some/folder e2e/local.sh  chromium tests/design.spec.ts   pictures of every page
 #
-# A part with its browser, its tests and its instance needs about 1.2 GB.
-# Every part has an instance of its own (ports 8000 to 8070); Dex (5556) runs on the host
+# A part with its browser, its tests and its instance needs about 1.2 GB and up to three
+# processors; with more at the same time, tests run into their time limits.
+# Every part has an instance of its own (ports 8000 to 8090); Dex (5556) runs on the host
 # network. Chromium runs from e2e/node_modules; WebKit runs inside the Playwright container, so it
 # also works on systems where WebKit cannot start.
 # Everything it starts is removed at the end.
@@ -26,18 +27,21 @@ case "$only" in
 esac
 # About the same time each; a test file that is not named here belongs to "rest".
 # The ports that sign in with Dex are listed in e2e/oidc/dex.yaml.
-declare -A files=([design]="design oidc" [a11y]="accessibility" [money]="money-pages")
+declare -A files=([design]="design oidc" [a11y]="accessibility" [money]="money-pages" [plan]="planning pension")
 declare -A port=(
-  [chromium-design]=8000 [chromium-rest]=8010 [chromium-a11y]=8050 [chromium-money]=8020
-  [webkit-design]=8030 [webkit-rest]=8040 [webkit-a11y]=8060 [webkit-money]=8070
+  [chromium-design]=8000 [chromium-rest]=8010 [chromium-a11y]=8050 [chromium-money]=8020 [chromium-plan]=8080
+  [webkit-design]=8030 [webkit-rest]=8040 [webkit-a11y]=8060 [webkit-money]=8070 [webkit-plan]=8090
 )
-groups=(design a11y money rest)
+groups=(design a11y money plan rest)
 # Single files are not worth several instances
 [ $# -gt 0 ] && groups=(rest)
 parts=()
-for browser in "${browsers[@]}"; do for group in "${groups[@]}"; do parts+=("$browser-$group"); done; done
+# Both browsers in turn: several WebKits side by side wait for each other
+for group in "${groups[@]}"; do for browser in "${browsers[@]}"; do parts+=("$browser-$group"); done; done
 free_mb="$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo 2> /dev/null || echo 4800)"
-at_once="${E2E_JOBS:-$((free_mb / 1200))}"
+by_memory=$((free_mb / 1200))
+by_cpu=$(($(nproc 2> /dev/null || echo 6) / 3))
+at_once="${E2E_JOBS:-$((by_memory < by_cpu ? by_memory : by_cpu))}"
 [ "$at_once" -ge 1 ] || at_once=1
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
