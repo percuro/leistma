@@ -152,7 +152,7 @@ Instance admins find a security log on the administration page (tab *Security*):
 
 ### Deleting accounts
 
-Deleting an account removes its login, devices, name and keys.
+Deleting an account removes its login, devices, name and keys, and everything it entered: every bank account it owns with all bookings, files and contracts, also those shared with the household, its sorting rules, planning settings, pension data and reminders. A shared bank account that should stay is handed over to someone else first. What is already in a backup stays there until that backup expires.
 
 ## Monitoring
 
