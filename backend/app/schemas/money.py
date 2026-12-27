@@ -5,6 +5,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.schemas.sharing import SharedRead
+
 KindLiteral = Literal["giro", "savings", "credit_card", "cash", "depot", "loan", "asset"]
 BankLiteral = Literal["dkb", "n26", "trade_republic", "other"]
 VisibilityLiteral = Literal["private", "balance", "shared"]
@@ -220,6 +222,8 @@ class BookingRead(BaseModel):
     # Typed in, not from a file
     by_hand: bool
     trade: TradeRead | None = None
+    # Shared in teilma (schemas/sharing.py)
+    shared: SharedRead | None = None
 
 
 class BookingPage(BaseModel):

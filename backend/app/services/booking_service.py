@@ -9,10 +9,12 @@ from fastapi import status
 from sqlalchemy import ColumnElement, String, and_, exists, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.config import get_teilma
 from app.errors import AppError
 from app.models.money import BY_HAND, Booking, ImportRow, MoneyAccount
+from app.models.sharing import SharedBooking
 from app.models.user import User
-from app.schemas.money import BookingCreate, BookingPage, BookingRead, BookingUpdate, TradeRead
+from app.schemas.money import BookingCreate, BookingPage, BookingRead, BookingUpdate, SharedRead, TradeRead
 from app.services import categories
 from app.services.auth_service import utcnow
 from app.services.import_service import ImportService
@@ -26,7 +28,19 @@ UNSORTED = "none"
 _AMOUNT = re.compile(r"[-+−]?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?")
 
 
-def read_booking(booking: Booking) -> BookingRead:
+def read_shared(shared: SharedBooking, user_id: int) -> SharedRead:
+    """Others see only that and by whom it was shared: the group is a matter of who is in it."""
+    mine = shared.user_id == user_id
+    read = SharedRead(mine=mine, by=shared.user.display_name, sent_on=shared.sent_on, arrived=shared.path is not None)
+    if mine:
+        teilma = get_teilma()
+        read.title, read.group_name = shared.title, shared.group_name
+        read.url = teilma.url + shared.path if teilma and shared.path else None
+        read.currency, read.my_share_cents = shared.currency, shared.my_share_cents
+    return read
+
+
+def read_booking(booking: Booking, user_id: int) -> BookingRead:
     trade = booking.trade
     return BookingRead(
         id=booking.id,
@@ -43,6 +57,7 @@ def read_booking(booking: Booking) -> BookingRead:
         note=booking.note,
         by_hand=booking.import_id is None,
         trade=TradeRead(isin=trade.isin, name=trade.name, shares=trade.shares) if trade else None,
+        shared=read_shared(booking.shared, user_id) if booking.shared else None,
     )
 
 
@@ -120,7 +135,7 @@ class BookingService:
         found = list(
             self.db.scalars(
                 select(Booking)
-                .options(selectinload(Booking.trade))
+                .options(selectinload(Booking.trade), selectinload(Booking.shared))
                 .where(*conditions)
                 .order_by(Booking.booked_on.desc(), Booking.id.desc())
                 .limit(PAGE + 1)
@@ -128,7 +143,7 @@ class BookingService:
         )
         shown = found[:PAGE]
         return BookingPage(
-            bookings=[read_booking(booking) for booking in shown],
+            bookings=[read_booking(booking, self.user.id) for booking in shown],
             count=count,
             sum_cents=total,
             next=f"{shown[-1].booked_on}_{shown[-1].id}" if len(found) > PAGE else None,
@@ -150,7 +165,7 @@ class BookingService:
         else:
             Sorter(self.db, account).sort([booking])
         self.db.commit()
-        return read_booking(booking)
+        return read_booking(booking, self.user.id)
 
     def _ensure_past(self, day: date) -> None:
         if day > self.today:
@@ -188,7 +203,7 @@ class BookingService:
             resort_payees(self.db, [booking.payee_key])
             Sorter(self.db, booking.account).sort([booking])
         self.db.commit()
-        return read_booking(booking)
+        return read_booking(booking, self.user.id)
 
     # ---------- Sorting by hand ----------
 
@@ -230,4 +245,4 @@ class BookingService:
         booking = self.access.get_booking(booking_id, removed=True)
         booking.removed_at = None
         self.db.commit()
-        return read_booking(booking)
+        return read_booking(booking, self.user.id)

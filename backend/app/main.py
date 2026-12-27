@@ -21,6 +21,7 @@ from app.api.routers.outlook import router as outlook_router
 from app.api.routers.overview import router as overview_router
 from app.api.routers.pension import router as pension_router
 from app.api.routers.setup import router as setup_router
+from app.api.routers.sharing import router as sharing_router
 from app.config import APP_NAME, api_docs_enabled
 from app.errors import number_out_of_range
 from app.middleware.body_limit import limit_body
@@ -55,6 +56,7 @@ app.include_router(notifications_router, prefix="/v1/account", tags=["notificati
 app.include_router(accounts_router, prefix="/v1/accounts", tags=["accounts"], dependencies=protected)
 app.include_router(imports_router, prefix="/v1/imports", tags=["imports"], dependencies=protected)
 app.include_router(bookings_router, prefix="/v1/bookings", tags=["bookings"], dependencies=protected)
+app.include_router(sharing_router, prefix="/v1", tags=["sharing"], dependencies=protected)
 app.include_router(categories_router, prefix="/v1", tags=["categories"], dependencies=protected)
 app.include_router(contracts_router, prefix="/v1/contracts", tags=["contracts"], dependencies=protected)
 app.include_router(outlook_router, prefix="/v1", tags=["outlook"], dependencies=protected)

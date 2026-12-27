@@ -6,6 +6,7 @@ from app.config import (
     get_oidc_settings,
     get_operator_links,
     get_registration_mode,
+    get_teilma,
     get_vorzimma_url,
     mail_enabled,
     password_login_enabled,
@@ -22,6 +23,7 @@ router = APIRouter()
 def meta(db: Session = Depends(get_db)):
     """Public facts the app needs: registration mode, operator links, e-mail, Web Push, the provider."""
     oidc = get_oidc_settings()
+    teilma = get_teilma()
     return MetaRead(
         version=__version__,
         registration=get_registration_mode(),
@@ -32,4 +34,5 @@ def meta(db: Session = Depends(get_db)):
         password_login=password_login_enabled(),
         oidc=OidcMeta(label=oidc.label) if oidc is not None else None,
         vorzimma_url=get_vorzimma_url(),
+        teilma_url=teilma.url if teilma else None,
     )

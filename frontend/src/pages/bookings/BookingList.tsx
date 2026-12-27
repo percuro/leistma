@@ -69,7 +69,7 @@ export function BookingList({ accounts, show, onOpen }: BookingListProps) {
                   <span className="row-icon">{categoryIcon(booking.category)}</span>
                   <span className="main">
                     <span className="title">{payeeOf(booking, m.noPayee)}</span>
-                    <span className="meta">{categories.nameOf(booking.category)} · {nameOf(accounts, booking.account_id)}</span>
+                    <span className="meta">{categories.nameOf(booking.category)} · {nameOf(accounts, booking.account_id)}{booking.shared && ` · ${b.shared}`}</span>
                   </span>
                   <Amount cents={booking.amount_cents} />
                 </button>

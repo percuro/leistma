@@ -16,7 +16,7 @@ export const MEMBERS = [{ id: 1, name: 'Alex' }, { id: 2, name: 'Sam' }];
 
 export const BOOKING: Booking = {
   id: 10, account_id: 1, booked_on: '2026-12-19', value_on: '2026-12-19', amount_cents: -1990, counterparty: 'Hofladen Ott', counterparty_iban: null,
-  purpose: 'Kürbis', booking_type: 'Ausgang', category: null, category_source: null, note: '', by_hand: false, trade: null,
+  purpose: 'Kürbis', booking_type: 'Ausgang', category: null, category_source: null, note: '', by_hand: false, trade: null, shared: null,
 };
 
 const category = (key: string, kind: Category['kind']): Category => ({ key, kind, name: null, archived: false, count: 0 });

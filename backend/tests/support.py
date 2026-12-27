@@ -55,6 +55,10 @@ TEST_ENV = {
     "PASSWORD_LOGIN": "",
     "TERMS_URL": "",
     "VORZIMMA_URL": "",
+    "TEILMA_URL": "",
+    "TEILMA_INTERNAL_URL": "",
+    "SECRETS_KEY": "",
+    "SECRETS_KEY_FILE": "",
     "REGISTRATION": "",
     "SECURITY_LOG_DAYS": "",
 }

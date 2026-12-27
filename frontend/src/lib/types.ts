@@ -37,6 +37,8 @@ export interface Meta {
   oidc: { label: string | null } | null;
   /** The household's overview (VORZIMMA_URL); opened from there, the top bar links back */
   vorzimma_url?: string | null;
+  /** The app for shared expenses (TEILMA_URL); null = bookings cannot be shared there */
+  teilma_url?: string | null;
 }
 
 export interface NotifySettings {
@@ -301,6 +303,39 @@ export interface Booking {
   note: string;
   by_hand: boolean;
   trade: { isin: string; name: string; shares: string } | null;
+  /** It is in teilma as well */
+  shared: SharedBooking | null;
+}
+
+/** What is known about a booking in teilma; to others who read the account only who shared it and when. */
+export interface SharedBooking {
+  mine: boolean;
+  by: string;
+  sent_on: string;
+  /** False: no answer came, it may or may not be there */
+  arrived: boolean;
+  title: string | null;
+  group_name: string | null;
+  url: string | null;
+  /** Of the group; `my_share_cents` is in it */
+  currency: string | null;
+  my_share_cents: number | null;
+}
+
+/** A group in teilma the person has given a key for */
+export interface SharingGroup {
+  id: number;
+  group_name: string;
+  currency: string;
+  /** Who has then paid there */
+  payer_name: string;
+  expires_at: string | null;
+  /** False: the key has to be entered again */
+  readable: boolean;
+}
+
+export interface Sharing {
+  groups: SharingGroup[];
 }
 
 export interface BookingPage {

@@ -126,6 +126,8 @@ docker compose run --rm --no-deps -T app python -m app.cli.restore_sql < leistma
 docker compose up -d
 ```
 
+With [sharing in teilma](sharing.md), keep `SECRETS_KEY` apart from the backup. Without it only the keys for teilma are lost (everybody enters theirs again).
+
 Test a restore now and then; a backup you never restored is a hope, not a backup.
 
 ## Account management
@@ -142,7 +144,7 @@ docker compose exec app python -m app.cli.set_role <name> admin                 
 
 ### Security log
 
-Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, invitations, password-reset links, and keys for other apps (created, revoked; never the key itself). Changes from the command line are marked as such. Filter by account or to failed attempts only.
+Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, invitations, password-reset links, keys for other apps (created, revoked) and keys for teilma (stored, removed; never the key itself). Changes from the command line are marked as such. Filter by account or to failed attempts only.
 
 - IP addresses are stored only shortened (IPv4 /24, IPv6 /48), and only for failed attempts and blocks. A block is logged once, not every refused request.
 - Passwords, tokens and links are never stored, nor usernames that do not exist.
@@ -152,7 +154,7 @@ Instance admins find a security log on the administration page (tab *Security*):
 
 ### Deleting accounts
 
-Deleting an account removes its login, devices, name and keys, and everything it entered: every bank account it owns with all bookings, files and contracts, also those shared with the household, its sorting rules, planning settings, pension data and reminders. A shared bank account that should stay is handed over to someone else first. What is already in a backup stays there until that backup expires.
+Deleting an account removes its login, devices, name and keys, and everything it entered: every bank account it owns with all bookings, files and contracts, also those shared with the household, its sorting rules, planning settings, pension data, reminders and keys for teilma. What it shared in teilma stays there. A shared bank account that should stay is handed over to someone else first. What is already in a backup stays there until that backup expires.
 
 ## Monitoring
 

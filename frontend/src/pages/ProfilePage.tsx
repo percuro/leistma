@@ -4,8 +4,8 @@ import { APP_NAME } from '../app/brand';
 import { AppearanceChoice } from '../components/AppearanceChoice';
 import { useFeedback } from '../components/feedback-context';
 import {
-  BellIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, KeyIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, ShieldIcon, SlidersIcon,
-  TrashIcon, UserIcon,
+  BellIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, KeyIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, ShareIcon, ShieldIcon,
+  SlidersIcon, TrashIcon, UserIcon,
 } from '../components/Icons';
 import { LegalLinks } from '../components/LegalLinks';
 import { SettingGroup, SettingRow } from '../components/SettingRow';
@@ -18,6 +18,7 @@ import { useNotifications } from '../hooks/useNotifications';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { useOpenSheet, useSheetAfterReturn } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
+import { useSharing } from '../hooks/useSharing';
 import { useSignedOut } from '../hooks/useSignedOut';
 import { useT } from '../i18n';
 import { apiFetch, apiUrl, errorText } from '../lib/api';
@@ -30,6 +31,7 @@ import { EmailForm } from './account/Email';
 import { Notifications } from './account/Notifications';
 import { PasswordForm } from './account/Password';
 import { LanguageChoice, NameForm } from './account/Personal';
+import { SharingGroups } from './account/SharingGroups';
 import { ProviderLink } from './account/SignIn';
 import { LatestEvent, OwnSecurityLog } from './SecurityLog';
 
@@ -95,13 +97,18 @@ function Connections({ show }: GroupProps) {
   const t = useT();
   const keys = useApiKeys().data;
   const n = t.notifications;
-  const push = !!useMeta().data?.vapid_public_key;
+  const meta = useMeta().data;
+  const push = !!meta?.vapid_public_key;
+  const groups = useSharing().data;
   const notified = useNotifications().data;
   const said = notified && (notified.devices === 0 ? n.nowhere : !notified.this_device ? n.elsewhere : n.here);
   return (
     <SettingGroup title={t.profile.connections}>
       {push && <SettingRow icon={<BellIcon />} title={n.title} value={said} onOpen={() => show('notifications')} />}
       <SettingRow icon={<KeyIcon />} title={t.apiKeys.title} value={keys && t.apiKeys.count(keys.length)} onOpen={() => show('keys')} />
+      {meta?.teilma_url && (
+        <SettingRow icon={<ShareIcon />} title={t.sharing.title} value={groups && t.sharing.connections(groups.map((group) => group.group_name))} onOpen={() => show('teilma')} />
+      )}
     </SettingGroup>
   );
 }
@@ -183,6 +190,9 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
       return sheet(t.notifications.title, t.notifications.question, <Notifications />);
     case 'keys':
       return sheet(t.apiKeys.title, t.apiKeys.sheetTitle, <ApiKeys />, { text: t.apiKeys.intro });
+    case 'teilma':
+      if (!meta?.teilma_url) return null;
+      return sheet(t.sharing.title, t.sharing.sheetTitle, <SharingGroups />, { text: t.sharing.intro });
     case 'email':
       if (!hasEmail(meta, me)) return null;
       return sheet(a.email, me.email ? a.emailCurrent(me.email) : a.emailNone, <EmailForm />, { text: a.emailHint });

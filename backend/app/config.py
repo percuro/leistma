@@ -4,6 +4,7 @@ Only PUBLIC_URL is required in production; everything else has a safe default.
 See docs/configuration.md for the full reference.
 """
 
+import base64
 import json
 import logging
 import os
@@ -207,6 +208,60 @@ def get_vorzimma_url() -> str | None:
 
 
 @dataclass(frozen=True)
+class TeilmaSettings:
+    # What people open in the browser
+    url: str
+    # What the server itself asks, for example in the same container network
+    internal_url: str
+
+
+def _bare_url(name: str) -> str | None:
+    """An address without a path, a login or anything after it; the slash at the end is dropped."""
+    value = _optional_url(name)
+    if value is None:
+        return None
+    parts = urlsplit(value)
+    if not parts.hostname or parts.username or parts.path not in ("", "/") or parts.query or parts.fragment:
+        raise ConfigError(f"{name} must be an address without a path, e.g. https://split.example.org")
+    return value.rstrip("/")
+
+
+def get_teilma() -> TeilmaSettings | None:
+    """The household's app for shared expenses (teilma). Only the operator sets its address: people
+    enter a key, never an address the server would then call."""
+    url, internal_url = _bare_url("TEILMA_URL"), _bare_url("TEILMA_INTERNAL_URL")
+    if url is None:
+        if internal_url is not None:
+            raise ConfigError("TEILMA_INTERNAL_URL needs TEILMA_URL, the address people open")
+        return None
+    return TeilmaSettings(url=url, internal_url=internal_url or url)
+
+
+_CREATE_KEY = "create one with: openssl rand -base64 32 | tr '+/' '-_'"
+
+
+def get_secrets_key() -> bytes:
+    """The key that encrypts other apps' keys in the database (Fernet: 32 random bytes, url-safe
+    base64). From SECRETS_KEY or the file in SECRETS_KEY_FILE; it is not stored with the data, so
+    a copy of the database alone does not give them away. Only needed with TEILMA_URL."""
+    value = _env("SECRETS_KEY")
+    if key_file := _env("SECRETS_KEY_FILE"):
+        try:
+            value = Path(key_file).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise ConfigError(f"SECRETS_KEY_FILE cannot be read: {exc}") from exc
+    if not value:
+        raise ConfigError(f"TEILMA_URL needs SECRETS_KEY; {_CREATE_KEY}")
+    try:
+        key = base64.urlsafe_b64decode(value.encode("ascii"))
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise ConfigError(f"SECRETS_KEY is not url-safe base64; {_CREATE_KEY}") from exc
+    if len(key) != 32:
+        raise ConfigError(f"SECRETS_KEY must be 32 bytes; {_CREATE_KEY}")
+    return value.encode("ascii")
+
+
+@dataclass(frozen=True)
 class OidcSettings:
     issuer: str
     client_id: str
@@ -395,6 +450,8 @@ def validate() -> None:
     get_registration_mode()
     get_operator_links()
     get_vorzimma_url()
+    if get_teilma() is not None:
+        get_secrets_key()
     get_mail_settings()
     get_push_settings()
     _validate_oidc()

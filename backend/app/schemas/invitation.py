@@ -98,3 +98,5 @@ class MetaRead(BaseModel):
     oidc: OidcMeta | None = None
     # The household's overview (VORZIMMA_URL); opened from there, a link leads back
     vorzimma_url: str | None = None
+    # The household's app for shared expenses (TEILMA_URL): bookings can be shared there
+    teilma_url: str | None = None

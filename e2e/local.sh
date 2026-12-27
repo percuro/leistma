@@ -11,8 +11,8 @@
 #
 # A part with its browser, its tests and its instance needs about 1.2 GB and up to three
 # processors; with more at the same time, tests run into their time limits.
-# Every part has an instance of its own (ports 8000 to 8090); Dex (5556) runs on the host
-# network. Chromium runs from e2e/node_modules; WebKit runs inside the Playwright container, so it
+# Every part has an instance of its own (ports 8000 to 8090); Dex (5556) and the stand-in for teilma
+# (e2e/stubs/teilma.py, 5611) run on the host network. Chromium runs from e2e/node_modules; WebKit runs inside the Playwright container, so it
 # also works on systems where WebKit cannot start.
 # Everything it starts is removed at the end.
 set -euo pipefail
@@ -47,6 +47,8 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 name="app-e2e-$$"
 dex="dex-e2e-$$"
+teilma="teilma-e2e-$$"
+teilma_port="${TEILMA_PORT:-5611}"
 # SELinux hosts need the label on bind mounts; Docker on other systems ignores it
 label=":z"
 
@@ -54,7 +56,7 @@ cleanup() {
   # Interrupted: the browsers go first, then what they look at
   for job in $(jobs -rp); do pkill -TERM -P "$job" || true; done
   for part in "${parts[@]}"; do "$engine" rm -f "$name-$part" > /dev/null 2>&1 || true; done
-  "$engine" rm -f "$dex" > /dev/null 2>&1 || true
+  "$engine" rm -f "$dex" "$teilma" > /dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -63,6 +65,8 @@ trap cleanup EXIT
 "$engine" run -d --name "$dex" --network host \
   -v "$root/e2e/oidc/dex.yaml:/etc/dex/config.yaml:ro,z" \
   ghcr.io/dexidp/dex:v2.46.1 dex serve /etc/dex/config.yaml > /dev/null
+"$engine" run -d --name "$teilma" --network host -v "$root/e2e/stubs:/stubs:ro,z" \
+  leistma:e2e python /stubs/teilma.py "$teilma_port" > /dev/null
 
 start_instance() {
   local part="$1" base="http://localhost:${port[$1]}"
@@ -71,6 +75,8 @@ start_instance() {
     -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=app -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex \
     -e REGISTRATION=open -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
     -e VORZIMMA_URL=https://home.example.org \
+    -e TEILMA_URL=https://split.example.org -e TEILMA_INTERNAL_URL="http://localhost:$teilma_port" \
+    -e SECRETS_KEY=dGVzdC1rZXktb2YtMzItYnl0ZXMtZm9yLWZlcm5ldCE= \
     -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v "$work/mail-$part:/mail$label" \
     -e PUSH_DIR=/push -v "$work/push-$part:/push$label" \
     leistma:e2e \
@@ -111,13 +117,14 @@ run_tests() {
   [ $# -gt 0 ] || mapfile -t -O "${#options[@]}" options < <(files_of "${part##*-}")
   export E2E_SETUP_TOKEN E2E_BASE_URL="http://localhost:${port[$part]}" E2E_OIDC=1
   export E2E_MAIL_DIR="$work/mail-$part" E2E_PUSH_DIR="$work/push-$part" E2E_STATE=".auth/$part.json"
+  export E2E_TEILMA="http://localhost:$teilma_port"
   start_instance "$part"
   E2E_SETUP_TOKEN="$(setup_token "$part")" || return 1
   if [[ "$part" = chromium-* ]]; then
     node_modules/.bin/playwright test --project=chromium "${options[@]}"
   else
     "$engine" run --rm --network host --ipc=host -v "$root:/work$label" -v "$work:$work$label" -w /work/e2e \
-      -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_MAIL_DIR -e E2E_PUSH_DIR -e E2E_STATE \
+      -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_MAIL_DIR -e E2E_PUSH_DIR -e E2E_STATE -e E2E_TEILMA \
       "mcr.microsoft.com/playwright:v$version-noble" node_modules/.bin/playwright test --project=iphone-webkit "${options[@]}"
   fi
 }

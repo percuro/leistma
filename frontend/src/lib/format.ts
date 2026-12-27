@@ -48,6 +48,8 @@ export interface Format {
   euros(cents: number): string;
   /** Cents to the cent, for a single booking: "−64,35 €", "−€64.35" */
   amount(cents: number): string;
+  /** The smallest units of another currency, as teilma counts them: "210,50 SEK", "1.200 ¥" */
+  money(cents: number, currency: string): string;
   /** "Giro, Tagesgeld und Depot" */
   list(words: string[]): string;
 }
@@ -128,6 +130,11 @@ export function createFormat(lang: Language): Format {
     number: (value) => (value < 0 ? '−' : '') + digitsOf(value, wholeEuros),
     euros: (cents) => money(cents, wholeEuros),
     amount: (cents) => money(cents, exactEuros),
+    money: (cents, currency) => {
+      if (currency === 'EUR') return money(cents, exactEuros);
+      const shape = new Intl.NumberFormat(locale, { style: 'currency', currency });
+      return shape.format(cents / 10 ** (shape.resolvedOptions().maximumFractionDigits ?? 2));
+    },
     list: (words) => lists.format(words),
   };
 }

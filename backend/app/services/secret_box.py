@@ -1,0 +1,21 @@
+"""Encrypts the keys of another app before they are stored (Fernet: AES-128-CBC with HMAC-SHA256).
+
+The key comes from SECRETS_KEY (app.config.get_secrets_key) and is never stored with the data.
+If it changes, what is stored can no longer be read: `unseal` returns None and the person enters
+it again.
+"""
+
+from cryptography.fernet import Fernet, InvalidToken
+
+from app.config import get_secrets_key
+
+
+def seal(value: str) -> str:
+    return Fernet(get_secrets_key()).encrypt(value.encode("utf-8")).decode("ascii")
+
+
+def unseal(value: str) -> str | None:
+    try:
+        return Fernet(get_secrets_key()).decrypt(value.encode("ascii")).decode("utf-8")
+    except (InvalidToken, ValueError):
+        return None

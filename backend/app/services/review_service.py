@@ -81,7 +81,7 @@ class ReviewService:
                 amount_cents=row.content["amount_cents"],
                 counterparty=row.content["counterparty"],
                 purpose=row.content["purpose"],
-                resembles=read_booking(row.booking),
+                resembles=read_booking(row.booking, self.user_id),
             )
             for row in self.db.scalars(
                 self._doubts()
@@ -114,7 +114,7 @@ class ReviewService:
         bookings: dict[str, list[Booking]] = defaultdict(list)
         for booking in self.db.scalars(
             select(Booking)
-            .options(selectinload(Booking.trade))
+            .options(selectinload(Booking.trade), selectinload(Booking.shared))
             .where(
                 Booking.account_id.in_(self._mine),
                 Booking.category.is_(None),
@@ -131,7 +131,7 @@ class ReviewService:
                 booking_ids=[booking.id for booking in bookings[payee]],
                 count=len(bookings[payee]),
                 sum_cents=sum(booking.amount_cents for booking in bookings[payee]),
-                latest=read_booking(bookings[payee][0]),
+                latest=read_booking(bookings[payee][0], self.user_id),
                 **suggest.of(bookings[payee][0]),
             )
             for payee in payees

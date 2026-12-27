@@ -23,6 +23,11 @@ The automated tests (see [Development](development.md)) run in Chromium and in W
 1. **The letter:** type in a real *Renteninformation* with the promised pension. The check beside it says that both agree.
 2. **The columns:** a tap anywhere on a column chooses it; the answer and the list below follow.
 
+## Sharing in teilma
+
+1. **Same words, same amount:** share a booking of a few cents, open it with *View in teilma*: title, amount and day are right, and it says that you paid. Delete it there again.
+2. **From the home screen:** *View in teilma* opens teilma with you logged in, and the way back leads to leistma.
+
 ## VoiceOver
 
 Settings → Accessibility → VoiceOver on. Swipe right and left to move, double-tap to act. A step passes when everything can be reached by swiping, every control says what it is and its state, and nothing is read twice or without meaning.

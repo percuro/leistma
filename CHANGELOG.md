@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.2 (not released)
+
+- **Sharing a booking in teilma**, the household's app for shared expenses: *Share in teilma* at a booking sends the amount, the day and words that can be changed first, nothing else. Everyone enters a key of their own for each group (profile → *Sharing with teilma*); it can add expenses there and is stored encrypted. The booking then says when and where it was shared, and leads there. If an answer gets lost, the same can be sent once more and is still entered only once. Off unless `TEILMA_URL` and `SECRETS_KEY` are set; see [Sharing a booking in teilma](docs/sharing.md).
+- The database gets two new tables; nothing in the existing ones changes. Going back to rc.1 needs the backup from before the update.
+
 ## 0.1.0-rc.1 (not released)
 
 - **Accounts:** current and savings accounts, cards, cash, depots, loans and things of value; each one private, balance only, or shared with the household.

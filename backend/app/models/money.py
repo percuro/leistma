@@ -4,12 +4,16 @@ Amounts are whole euro cents. A value that is not known is NULL, never 0.
 """
 
 from datetime import date, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import JSON, Date, DateTime, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
 from app.models.user import User
+
+if TYPE_CHECKING:
+    from app.models.sharing import SharedBooking
 
 # Accounts with bookings, and things that only have a value now and then
 KIND_GIRO = "giro"
@@ -139,6 +143,9 @@ class Booking(Base):
 
     account: Mapped[MoneyAccount] = relationship()
     trade: Mapped["Trade | None"] = relationship(
+        back_populates="booking", cascade="all, delete-orphan", passive_deletes=True
+    )
+    shared: Mapped["SharedBooking | None"] = relationship(
         back_populates="booking", cascade="all, delete-orphan", passive_deletes=True
     )
 

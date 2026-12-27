@@ -19,6 +19,7 @@ import { newDraft } from '../fixed/contract-draft';
 import { NewContract } from '../fixed/ContractForm';
 import { nameOf, type AccountsProps } from './account-names';
 import { DirectionChoice, type Direction } from './DirectionChoice';
+import { ShareForm, SharePart } from './ShareBooking';
 
 interface BookingSheetProps extends AccountsProps {
   booking: Booking;
@@ -37,7 +38,7 @@ export function BookingSheet({ booking, accounts, shared, onChange, onClose }: B
   const format = useFormat();
   const { today } = useSession();
   const { lang } = useI18n();
-  const [mode, setMode] = useState<'view' | 'edit' | 'contract'>('view');
+  const [mode, setMode] = useState<'view' | 'edit' | 'contract' | 'share'>('view');
   const back = () => setMode('view');
   const payee = payeeOf(booking, m.noPayee);
   if (mode === 'contract') {
@@ -48,6 +49,16 @@ export function BookingSheet({ booking, accounts, shared, onChange, onClose }: B
     return (
       <Sheet name={payee} title={t.fixed.newTitle} text={b.regularText} onClose={onClose}>
         <NewContract start={start} bookingId={booking.id} accounts={accounts} shared={shared} onDone={back} onCancel={back} />
+      </Sheet>
+    );
+  }
+  if (mode === 'share') {
+    return (
+      <Sheet name={payee} title={t.sharing.share} text={`${format.longYear(booking.booked_on)} · ${format.amount(Math.abs(booking.amount_cents))}`} onClose={onClose}>
+        <ShareForm booking={booking} onCancel={back} onDone={(changed) => {
+          onChange(changed);
+          back();
+        }} />
       </Sheet>
     );
   }
@@ -63,6 +74,7 @@ export function BookingSheet({ booking, accounts, shared, onChange, onClose }: B
           <CategoryPart booking={booking} onChange={onChange} />
           <NotePart booking={booking} onChange={onChange} />
           <ContractPart booking={booking} onAdd={() => setMode('contract')} />
+          <SharePart booking={booking} onShare={() => setMode('share')} onChange={onChange} />
           <Details booking={booking} />
           <RemovePart booking={booking} onClose={onClose}>
             {booking.by_hand && <button type="button" className="button" onClick={() => setMode('edit')}>{b.edit}</button>}

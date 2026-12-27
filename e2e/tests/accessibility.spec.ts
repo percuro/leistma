@@ -10,7 +10,7 @@ async function heading(page: Page) {
 }
 
 /** The sheets of the profile that every instance has. */
-const SETTINGS = ['name', 'language', 'appearance', 'notifications', 'keys', 'password', 'devices', 'log', 'data', 'delete'];
+const SETTINGS = ['name', 'language', 'appearance', 'notifications', 'keys', 'teilma', 'password', 'devices', 'log', 'data', 'delete'];
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`administration, forms and dialogs without violations in the ${scheme} scheme`, async ({ browser, page, request }) => {

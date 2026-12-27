@@ -15,6 +15,7 @@ from app.models.oidc_state import OidcLoginState
 from app.models.pension import PensionProfile, PensionProvision, PensionScenario, PensionStatement
 from app.models.planning import Contract, PlanningSettings
 from app.models.push import SentNotification
+from app.models.sharing import SharedBooking, SharingKey
 from app.models.user import AUTH_OIDC, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import SessionRead
@@ -184,6 +185,9 @@ class AccountService:
         self.db.execute(delete(PlanningSettings).where(PlanningSettings.user_id == user.id))
         forget_person(self.db, user.id)
         self.db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
+        # What was shared stays in teilma; which bookings those were is forgotten here
+        self.db.execute(delete(SharingKey).where(SharingKey.user_id == user.id))
+        self.db.execute(delete(SharedBooking).where(SharedBooking.user_id == user.id))
         self.db.execute(delete(SentNotification).where(SentNotification.user_id == user.id))
         # The push subscriptions go with the sessions
         self.repository.delete_sessions(user.id, commit=False)
@@ -242,6 +246,7 @@ class AccountService:
                 }
                 for token in self.db.scalars(select(ApiToken).where(ApiToken.user_id == uid).order_by(ApiToken.id))
             ],
+            "sharing": _sharing_export(self.db, uid),
             "accounts": [
                 _money_export(self.db, account)
                 for account in self.db.scalars(
@@ -262,7 +267,10 @@ class AccountService:
 
 
 # Every column but the ones that only matter here
-_INTERNAL_COLUMNS = {"id", "owner_id", "user_id", "account_id", "import_id", "checksum", "fingerprint", "payee_key"}
+_INTERNAL_COLUMNS = {
+    *("id", "owner_id", "user_id", "account_id", "import_id", "booking_id"),
+    *("checksum", "fingerprint", "payee_key", "request_key", "secret"),
+}
 
 
 def _money_export(db: Session, account: MoneyAccount) -> dict:
@@ -294,6 +302,13 @@ def _pension_export(db: Session, user_id: int) -> dict:
         "provisions": rows(PensionProvision),
         "scenarios": rows(PensionScenario),
     }
+
+
+def _sharing_export(db: Session, user_id: int) -> dict:
+    """The groups in teilma without their keys, and what was sent there."""
+    keys = db.scalars(select(SharingKey).where(SharingKey.user_id == user_id).order_by(SharingKey.id))
+    shared = db.scalars(select(SharedBooking).where(SharedBooking.user_id == user_id).order_by(SharedBooking.sent_on))
+    return {"groups": [_row_export(key) for key in keys], "bookings": [_row_export(row) for row in shared]}
 
 
 def _trade_export(booking: Booking) -> dict:
