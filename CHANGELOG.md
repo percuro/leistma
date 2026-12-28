@@ -3,6 +3,7 @@
 ## 0.1.0-rc.3 (not released)
 
 - **Connected with a tap:** with `VORZIMMA_URL` set, vorzimma, the household's overview, no longer needs a key copied over. It opens leistma, leistma says in words what vorzimma may read, and after *Connect* it goes back. The connection is listed in the profile under the keys for other apps and can be ended there or in vorzimma. It reads what a key could read before, nothing more; see [docs/api.md](docs/api.md#connecting-vorzimma).
+- Fixed: in Safari, a tap on a link that leads out of the app could be undone by the app loading itself again.
 - No migration.
 
 ## 0.1.0-rc.2 (not released)
