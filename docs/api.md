@@ -77,4 +77,4 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 403 | `token_missing_scope` | The key may not do this (`params.scope`) |
 | 404 | `connect_off` | `VORZIMMA_URL` is not set |
 | 422 | `connect_nothing_known` | None of the scopes asked for exists here |
-| 429 | `too_many_attempts` | Too many wrong keys from this address; wait a quarter of an hour |
+| 429 | `too_many_attempts` | Too many wrong keys from this address (valid ones go on); wait a quarter of an hour |
