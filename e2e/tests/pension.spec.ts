@@ -110,7 +110,8 @@ test('a change is tried out, counted in and taken out again', async ({ browser, 
   await expect(sheet(page)).toContainText(/Arbeit bis 67−\d+/);
   expect(await pension.textContent()).toBe(before);
 
-  await sheet(page).getByLabel('Einrechnen').check();
+  // Ticked once the server has answered, so not check(), which looks right after the click
+  await sheet(page).getByLabel('Einrechnen').click();
   await expect(page.getByText('Eingerechnet', { exact: true })).toBeVisible();
   await closeSheet(page);
   await expect(row(page, 'Kürzer arbeiten')).toContainText('eingerechnet');

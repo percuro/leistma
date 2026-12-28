@@ -28,9 +28,13 @@ TOKENS_PER_ACCOUNT = 20
 # last_used_at is written at most this often, like a session's last_seen_at
 LAST_USED_INTERVAL = timedelta(minutes=5)
 
+# Any valid key, whatever it may do
+ANY_SCOPE = "any"
 # Plain paths below the /api mount, without parameters
 TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/v1/overview/today"): SCOPE_READ,
+    # A key can end itself: the overview does it when the person disconnects there
+    ("DELETE", "/v1/connect/token"): ANY_SCOPE,
 }
 
 # Wrong keys per address; a key has 256 random bits, so this mainly keeps the log quiet
@@ -70,7 +74,8 @@ def token_read(token: ApiToken) -> dict:
     return {
         "id": token.id,
         "label": token.label,
-        "scopes": sorted(token.scope_set, key=SCOPES.index),
+        # What an older version does not know (after going back to it) is left out
+        "scopes": [scope for scope in SCOPES if scope in token.scope_set],
         "created_at": token.created_at,
         "last_used_at": token.last_used_at,
         "expires_at": token.expires_at,
@@ -82,7 +87,7 @@ def _authorize(request: Request, token: ApiToken) -> None:
     scope = TOKEN_ROUTES.get(_route(request))
     if scope is None:
         raise AppError(status.HTTP_403_FORBIDDEN, "token_not_allowed", "A key cannot use this endpoint")
-    if scope not in token.scope_set:
+    if scope != ANY_SCOPE and scope not in token.scope_set:
         raise AppError(status.HTTP_403_FORBIDDEN, "token_missing_scope", f"This key lacks '{scope}'", scope=scope)
 
 
@@ -106,6 +111,7 @@ def authenticate(db: Session, request: Request, raw: str) -> User:
     if token.last_used_at is None or now - token.last_used_at >= LAST_USED_INTERVAL:
         token.last_used_at = now
         db.commit()
+    request.state.api_token = token
     return token.user
 
 
@@ -117,7 +123,8 @@ def list_tokens(db: Session, user: User) -> list[dict]:
     return [token_read(token) for token in db.scalars(query)]
 
 
-def create(db: Session, user: User, label: str, scopes: list[str], expires_in_days: int | None) -> dict:
+def check_new(db: Session, user: User) -> None:
+    """Refuses a key beyond the limit."""
     active = db.scalar(
         select(func.count()).select_from(ApiToken).where(ApiToken.user_id == user.id, ApiToken.revoked_at.is_(None))
     )
@@ -128,6 +135,10 @@ def create(db: Session, user: User, label: str, scopes: list[str], expires_in_da
             f"At most {TOKENS_PER_ACCOUNT} keys per account",
             max=TOKENS_PER_ACCOUNT,
         )
+
+
+def create(db: Session, user: User, label: str, scopes: list[str], expires_in_days: int | None) -> dict:
+    check_new(db, user)
     raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
     now = utcnow()
     token = ApiToken(

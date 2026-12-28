@@ -22,6 +22,8 @@ OPEN = {
     ("POST", "/v1/invites/inspect"),
     ("POST", "/v1/invites/accept"),
     ("POST", "/v1/invites/oidc"),
+    # The overview's server, with a one-time code (tests/test_connect.py)
+    ("POST", "/v1/connect/token"),
 }
 ROUTES = [(method.upper(), path) for path, methods in app.openapi()["paths"].items() for method in methods]
 

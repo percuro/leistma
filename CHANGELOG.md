@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.3 (not released)
+
+- **Connected with a tap:** with `VORZIMMA_URL` set, vorzimma, the household's overview, no longer needs a key copied over. It opens leistma, leistma says in words what vorzimma may read, and after *Connect* it goes back. The connection is listed in the profile under the keys for other apps and can be ended there or in vorzimma. It reads what a key could read before, nothing more; see [docs/api.md](docs/api.md#connecting-vorzimma).
+- No migration.
+
 ## 0.1.0-rc.2 (not released)
 
 - **Sharing a booking in teilma**, the household's app for shared expenses: *Share in teilma* at a booking sends the amount, the day and words that can be changed first, nothing else. Everyone enters a key of their own for each group (profile → *Sharing with teilma*); it can add expenses there and is stored encrypted. The booking then says when and where it was shared, and leads there. If an answer gets lost, the same can be sent once more and is still entered only once. Off unless `TEILMA_URL` and `SECRETS_KEY` are set; see [Sharing a booking in teilma](docs/sharing.md).

@@ -941,6 +941,18 @@ export const de = {
     revokeConfirm: (label: string) => `Schlüssel „${label}“ widerrufen? Die App, die ihn benutzt, kommt dann nicht mehr hinein.`,
     scopes: { read: 'liest die Übersicht' } as Record<string, string>,
   },
+  connect: {
+    title: 'Mit vorzimma verbinden',
+    intro: (host: string) => `vorzimma (${host}) möchte in deinem Namen hier lesen. Wenn du zustimmst, darf es:`,
+    may: {
+      read: 'sehen, wie viel bis zum Gehalt frei ist und welche Verträge bis dahin fällig werden',
+    } as Record<string, string>,
+    notMore: 'Mehr nicht: nichts ändern, keine Buchungen, keine Kontostände, kein Zugang zu deinem Konto. Trennen kannst du die Verbindung jederzeit, in vorzimma oder hier im Profil unter „Schlüssel für andere Apps“.',
+    confirm: 'Verbinden',
+    startThere: 'Hier ist gerade nichts zu bestätigen. Beginne in vorzimma, im Profil unter „Verbunden mit“.',
+    open: 'vorzimma öffnen',
+    off: 'Diese Instanz ist nicht mit vorzimma eingerichtet (VORZIMMA_URL fehlt).',
+  },
   account: {
     passwordName: 'Passwort',
     hasPassword: 'Festgelegt',
@@ -1219,6 +1231,9 @@ export const de = {
     push_service_unknown: () => 'Der Benachrichtigungsdienst dieses Browsers ist auf dieser Instanz nicht zugelassen.',
     push_subscription_invalid: () => 'Der Browser hat ungültige Schlüssel geliefert.',
     push_not_subscribed: () => 'Dieses Gerät bekommt noch keine Benachrichtigungen.',
+    connect_off: () => 'Diese Instanz ist nicht mit vorzimma eingerichtet.',
+    connect_code_invalid: () => 'Der Code zum Verbinden ist falsch, schon benutzt oder abgelaufen. Beginne in vorzimma noch einmal.',
+    connect_nothing_known: () => 'vorzimma fragt nach etwas, das diese Version nicht kennt.',
     token_not_found: () => 'Diesen Schlüssel gibt es nicht mehr.',
     token_limit_reached: (p: Params) => `Mehr als ${s(p.max)} Schlüssel gehen nicht. Widerrufe zuerst einen alten.`,
     money_account_not_found: () => 'Dieses Konto gibt es nicht mehr.',

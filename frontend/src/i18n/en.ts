@@ -936,6 +936,18 @@ export const en: Messages = {
     revokeConfirm: (label: string) => `Revoke the key “${label}”? The app that uses it can no longer get in.`,
     scopes: { read: 'reads the overview' } as Record<string, string>,
   },
+  connect: {
+    title: 'Connect with vorzimma',
+    intro: (host) => `vorzimma (${host}) would like to read here in your name. If you agree, it may:`,
+    may: {
+      read: 'see how much is free until payday and which contracts are due before then',
+    },
+    notMore: 'Nothing else: no changes, no bookings, no balances, not your account. You can end the connection at any time, in vorzimma or here in the profile under “Keys for other apps”.',
+    confirm: 'Connect',
+    startThere: 'There is nothing to confirm here right now. Start in vorzimma, in the profile under “Connected with”.',
+    open: 'Open vorzimma',
+    off: 'This instance is not set up with vorzimma (VORZIMMA_URL is missing).',
+  },
   account: {
     passwordName: 'Password',
     hasPassword: 'Set',
@@ -1213,6 +1225,9 @@ export const en: Messages = {
     push_service_unknown: () => "This browser's notification service is not allowed on this instance.",
     push_subscription_invalid: () => 'The browser sent invalid keys.',
     push_not_subscribed: () => 'This device does not receive notifications yet.',
+    connect_off: () => 'This instance is not set up with vorzimma.',
+    connect_code_invalid: () => 'The code for connecting is wrong, used or expired. Start again in vorzimma.',
+    connect_nothing_known: () => 'vorzimma asks for something this version does not know.',
     token_not_found: () => 'This key no longer exists.',
     token_limit_reached: (p: Params) => `No more than ${s(p.max)} keys. Revoke an old one first.`,
     money_account_not_found: () => 'This account no longer exists.',
