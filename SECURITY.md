@@ -8,7 +8,7 @@ Include what you found, how to reproduce it, and the version (`GET /api/health` 
 
 ## Supported versions
 
-Only the latest release receives security fixes. Updating is a `docker compose up -d --build` with the new version checked out (see [docs/self-hosting.md](docs/self-hosting.md)).
+Only the latest release receives security fixes. Updating is a higher version in `compose.yaml` and a `docker compose pull && docker compose up -d` (see [docs/self-hosting.md](docs/self-hosting.md)).
 
 ## Scope notes
 
@@ -21,4 +21,4 @@ Only the latest release receives security fixes. Updating is a `docker compose u
 - Files from the bank are read in memory and not kept; what is stored of a line is the booking it makes or may make, or, if it could not be read, its text. XML is read without external entities, and size and number of lines are limited.
 - leistma holds no bank login and makes no requests to banks. Outgoing connections go only to the OpenID Connect provider and the mail server, if they are set up.
 - Settings are checked strictly at startup: an unknown value for a switch such as `CSRF_PROTECTION` stops the start instead of meaning "off".
-- There are no published images yet; build the image from this repository.
+- Release images are built only after all checks pass and are signed with cosign (see [docs/self-hosting.md](docs/self-hosting.md#verify-the-image)).
