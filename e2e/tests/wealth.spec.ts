@@ -78,9 +78,9 @@ test('a loan counts as a minus, and the months can be read as words', async ({ p
 test('an account is closed, taken up again and deleted', async ({ page, request }) => {
   const { id, name } = await account(request, { balance_cents: 100 });
   await page.goto(`/wealth?open=edit-${id}`);
-  await sheet(page).getByRole('button', { name: 'Stilllegen' }).click();
+  await sheet(page).getByRole('button', { name: 'Archivieren' }).click();
   await expect(sheet(page)).toHaveCount(0);
-  await page.getByText('Stillgelegt', { exact: true }).click();
+  await page.getByText('Archiviert', { exact: true }).click();
   await row(page, name).getByRole('button').click();
   await sheet(page).getByRole('button', { name: 'Konto bearbeiten' }).click();
   await sheet(page).getByRole('button', { name: 'Wieder aufnehmen' }).click();

@@ -113,5 +113,5 @@ Without Docker, run `uvicorn app.web:application` with `FRONTEND_DIST=../fronten
 - Interface texts live in `frontend/src/i18n/de.ts` (the reference) and `en.ts`; TypeScript and `i18n.test.ts` report missing keys. No text in components.
 - Errors the API raises on purpose use `AppError(status, code, english_message, **params)`. Add a text for every new code to both language files.
 - Formatting goes through `useFormat()` (by language), never through hard-coded locales.
-- What other apps use is marked in `app/api/contract.py`; `test_api_contract.py` compares it with `tests/fixtures/openapi-0.1.json` (written by `scripts/openapi_stable.py`, to be frozen with the release of 0.1.0). Only add fields.
+- What other apps use is marked in `app/api/contract.py`; `test_api_contract.py` compares it with `tests/fixtures/openapi-1.0.json` (written by `scripts/openapi_stable.py`, frozen with the release of 1.0.0). Only add fields.
 - "Today" comes from `DEFAULT_TIMEZONE` through the `Clock` dependency (`app/api/dependencies/clock.py`), never from the server clock. Tests replace it with `FixedClock`.

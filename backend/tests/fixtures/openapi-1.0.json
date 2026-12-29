@@ -1,0 +1,378 @@
+{
+  "components": {
+    "schemas": {
+      "ConnectExchange": {
+        "properties": {
+          "code": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "code_verifier": {
+            "pattern": "^[A-Za-z0-9._~-]{43,128}$",
+            "title": "Code Verifier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "code_verifier"
+        ],
+        "title": "ConnectExchange",
+        "type": "object"
+      },
+      "ConnectInvitation": {
+        "description": "A one-time invitation; it goes to /connect in the fragment, as \"invite\".",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "title": "ConnectInvitation",
+        "type": "object"
+      },
+      "Connected": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "scopes",
+          "account"
+        ],
+        "title": "Connected",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "OverviewDue": {
+        "description": "A contract that is paid before then.",
+        "properties": {
+          "cents": {
+            "title": "Cents",
+            "type": "integer"
+          },
+          "contract_id": {
+            "title": "Contract Id",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_id",
+          "name",
+          "day",
+          "cents"
+        ],
+        "title": "OverviewDue",
+        "type": "object"
+      },
+      "OverviewFree": {
+        "description": "What the person can still spend until payday, as on the Today page.",
+        "properties": {
+          "cents": {
+            "title": "Cents",
+            "type": "integer"
+          },
+          "known_on": {
+            "format": "date",
+            "title": "Known On",
+            "type": "string"
+          },
+          "per_day_cents": {
+            "title": "Per Day Cents",
+            "type": "integer"
+          },
+          "until": {
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          },
+          "until_payday": {
+            "title": "Until Payday",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cents",
+          "per_day_cents",
+          "until",
+          "until_payday",
+          "known_on"
+        ],
+        "title": "OverviewFree",
+        "type": "object"
+      },
+      "OverviewToday": {
+        "description": "What another app may show of today. Part of the stable API: fields are only ever added.",
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "due": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewDue"
+            },
+            "title": "Due",
+            "type": "array"
+          },
+          "free": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewFree"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to_review": {
+            "title": "To Review",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "to_review",
+          "free",
+          "due"
+        ],
+        "title": "OverviewToday",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "x-stability": "stable"
+      }
+    },
+    "/v1/connect/invitations": {
+      "post": {
+        "description": "A one-time invitation to this instance, valid for half an hour, for a person the overview is\nabout to send to /connect. Needs the scope \"invite\".\n\nKey for other apps: scope `invite`.",
+        "operationId": "invite_v1_connect_invitations_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectInvitation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "invite"
+            ]
+          }
+        ],
+        "summary": "Invite",
+        "tags": [
+          "connect"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/connect/token": {
+      "delete": {
+        "description": "The key that asks ends itself, whatever it may do.\n\nKey for other apps: any.",
+        "operationId": "disconnect_v1_connect_token_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Disconnect",
+        "tags": [
+          "connect"
+        ],
+        "x-stability": "stable"
+      },
+      "post": {
+        "description": "The overview's server collects the key with the one-time code and the secret behind the\nchallenge. Without a session: the two are the proof.",
+        "operationId": "exchange_v1_connect_token_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectExchange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exchange",
+        "tags": [
+          "connect"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/overview/today": {
+      "get": {
+        "description": "Key for other apps: scope `read`.",
+        "operationId": "today_overview_v1_overview_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewToday"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "read"
+            ]
+          }
+        ],
+        "summary": "Today Overview",
+        "tags": [
+          "overview"
+        ],
+        "x-stability": "stable"
+      }
+    }
+  }
+}

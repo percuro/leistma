@@ -28,6 +28,6 @@ describe('WealthPage', () => {
   });
 
   it('keeps closed accounts apart', () => {
-    expect(text(page([GIRO, { ...SAVINGS, archived: true }]))).toMatch(/Stillgelegt .*Reserve/);
+    expect(text(page([GIRO, { ...SAVINGS, archived: true }]))).toMatch(/Archiviert .*Reserve/);
   });
 });

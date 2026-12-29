@@ -52,10 +52,6 @@ dl.stats { margin-top: 0; }
 .legal-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
 .legal-links a { color: var(--muted); min-height: var(--tap); display: inline-flex; align-items: center; }
 /* Collapsible card: the heading is the toggle */
-details > summary { list-style: none; }
-details > summary::-webkit-details-marker { display: none; }
-details > summary::before { content: "▸"; color: var(--muted); }
-details[open] > summary::before { transform: rotate(90deg); }
 h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 /* Security log: failed attempts and blocks get a mark at the start; the text itself says what happened */
 .security-log .row.warn { box-shadow: inset 3px 0 0 var(--warn-text); padding-left: var(--space-3); }
@@ -64,9 +60,6 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 .toast .toast-actions .button { min-height: var(--tap); background: none; color: inherit; border-color: currentColor; }
 .toast .toast-actions .button:focus-visible { outline-color: var(--bg); }
 
-@media (prefers-reduced-motion: no-preference) {
-  details > summary::before { transition: transform var(--dur-1) var(--ease); }
-}
 
 /* ---------- leistma ---------- */
 .amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
