@@ -1,4 +1,5 @@
-"""Keys for other apps: a bearer key that reads its owner's overview, nothing else.
+"""Keys for other apps: a bearer key that reads its owner's overview and with the scope "invite"
+makes a one-time link for a new account; nothing else.
 
 Deny by default: a key only reaches the routes in TOKEN_ROUTES, with the scope given there.
 Bookings, the account, other keys and administration are never reachable with a key, and every
@@ -15,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.errors import AppError
-from app.models.api_token import SCOPE_READ, SCOPES, ApiToken
+from app.models.api_token import SCOPE_INVITE, SCOPE_READ, SCOPES, ApiToken
 from app.models.user import User
 from app.services import security_log
 from app.services.auth_service import utcnow
@@ -33,6 +34,8 @@ ANY_SCOPE = "any"
 # Plain paths below the /api mount, without parameters
 TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/v1/overview/today"): SCOPE_READ,
+    # Only as long as the key's owner may invite here themselves (connect_service.invite)
+    ("POST", "/v1/connect/invitations"): SCOPE_INVITE,
     # A key can end itself: the overview does it when the person disconnects there
     ("DELETE", "/v1/connect/token"): ANY_SCOPE,
 }

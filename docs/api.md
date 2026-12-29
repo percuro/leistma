@@ -1,6 +1,6 @@
 # Keys for other apps
 
-Other apps can read what the household's overview shows with a key: a start page for the household such as vorzimma, Home Assistant or a shortcut shows how much is free until payday and what is due. A key can do nothing else. It cannot log in, change anything, read the bookings or the account, or create other keys.
+Other apps can read what the household's overview shows with a key: a start page for the household such as vorzimma, Home Assistant or a shortcut shows how much is free until payday and what is due. A key can do nothing else, except let somebody in if an admin of the instance allowed that while [connecting](#inviting-somebody-from-there). It cannot log in, change anything, read the bookings or the account, or create other keys.
 
 ## Creating a key
 
@@ -9,6 +9,7 @@ In the profile, under **Keys for other apps**: give it a name ("Start page") and
 | May | Allows |
 |---|---|
 | read | `GET /api/v1/overview/today` |
+| invite | `POST /api/v1/connect/invitations` (only by [connecting](#inviting-somebody-from-there), from 1.0.0) |
 
 A key belongs to its person and answers for them alone. When the person is deactivated or deletes the account, the key stops working. Revoking it in the profile takes effect at once. The profile lists when each key was used last; creating and revoking appear in the person's security log, and a wrong key appears among the failed attempts of the instance.
 
@@ -61,9 +62,25 @@ curl -X POST https://money.example.org/api/v1/connect/token -H "Content-Type: ap
 
 A wrong secret uses the code up. Scopes this version does not know are left out, so an older leistma can be connected with a newer start page. `DELETE /api/v1/connect/token` with the key itself revokes it: that is how a start page ends the connection from its side.
 
+### Inviting somebody from there
+
+From 1.0.0-rc.1. An admin of the instance can let the start page give others an account here: then one invitation, made there, is enough for all the apps of the household.
+
+1. The start page also asks for `invite`. leistma says so in words, and only to an admin of the instance; for everybody else the scope is left out of the answer. A key made by hand never has it.
+2. When the invited person gets to leistma, the start page's server fetches a one-time link for them with the admin's key. It makes an ordinary account and is valid for half an hour:
+
+```sh
+curl -X POST https://money.example.org/api/v1/connect/invitations -H "Authorization: Bearer ak_…"
+# 201 {"token": "…", "expires_at": "2026-12-29T10:30:00"}
+```
+
+3. It opens `/connect` for them as above, with `&invite=<token>` and, if it likes, `&name=…&username=…` as suggestions. leistma shows one page: what the start page may do, and one button that makes the account (with the login provider or a password) and connects. Somebody with an account connects with that one, and the link stays unused.
+
+Nobody sees anything of the other: whoever comes in this way starts with an empty account of their own. At most 20 links a day for each key. It stops working as soon as the owner of the key is no admin of the instance any more, or the key is revoked; what it made stands in the security log.
+
 ## Stability
 
-`GET /health` and `GET /v1/overview/today` are stable: fields are only added, never removed or changed, and a test compares them with the first release on every change. Everything else under `/api/v1` serves the web app and may change in any release; a key cannot reach it, except for `DELETE /connect/token`, with which it ends itself.
+`GET /health` and `GET /v1/overview/today` are stable: fields are only added, never removed or changed, and a test compares them with the first release on every change. Everything else under `/api/v1` serves the web app and may change in any release; a key cannot reach it, except for `DELETE /connect/token`, with which it ends itself, and `POST /connect/invitations` with **invite**.
 
 ## Errors
 
@@ -75,6 +92,7 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 401 | `token_invalid` | Unknown, revoked or expired key, or the account is deactivated |
 | 403 | `token_not_allowed` | A key cannot use this address |
 | 403 | `token_missing_scope` | The key may not do this (`params.scope`) |
+| 403 | `instance_admin_only` | Only an admin of the instance can invite: the owner of the key is none (any more) |
 | 404 | `connect_off` | `VORZIMMA_URL` is not set |
 | 422 | `connect_nothing_known` | None of the scopes asked for exists here |
-| 429 | `too_many_attempts` | Too many wrong keys from this address (valid ones go on); wait a quarter of an hour |
+| 429 | `too_many_attempts` | Too many wrong keys from this address (valid ones go on); wait a quarter of an hour. Or more than 20 invitations in a day with this key |

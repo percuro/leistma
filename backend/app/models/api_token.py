@@ -7,12 +7,15 @@ from app.db.database import Base
 from app.models.user import User
 
 SCOPE_READ = "read"
-SCOPES = (SCOPE_READ,)
+# Making a one-time link for somebody the overview invites (connect_service.invite). Only for a
+# connection with the household's overview, no key made by hand, and only from an instance admin
+SCOPE_INVITE = "invite"
+SCOPES = (SCOPE_READ, SCOPE_INVITE)
 
 
 class ApiToken(Base):
     """A key for another app (the household's overview, a shortcut): reads its owner's overview
-    and nothing else (see token_service). Only its hash is stored."""
+    and with "invite" lets somebody in; nothing else (see token_service). Only its hash is stored."""
 
     __tablename__ = "api_tokens"
 
