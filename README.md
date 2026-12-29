@@ -4,7 +4,7 @@
 
 A small, self-hosted money planner for a household. It answers three questions: What is left until payday? What is coming up? Will it be enough in old age?
 
-> Status: **0.1.0-rc.3**, a pre-release. Everything on this page works and is tested; it has not been in daily use yet.
+> Status: **1.0.0-rc.1**, the last trial before 1.0.0, in the author's household. Everything on this page works and is tested. What other apps build on, the settings, the export and the data volume stay compatible until 2.0; see [Stability](docs/api.md#stability).
 
 - **Files instead of a bank login.** Read in exports of DKB, N26, Trade Republic or any other bank ([how](docs/imports.md)). Files may overlap; nothing is booked twice and nothing is left out silently.
 - **Private first.** Everyone has their own login. Each account is private, shows only its balance, or is shared; the server enforces it.

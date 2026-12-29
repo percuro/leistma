@@ -4,7 +4,7 @@
 # 3. docker compose logs app   → open PUBLIC_URL/setup and enter the setup token
 services:
   app:
-    image: ghcr.io/percuro/leistma:0.1.0-rc.3
+    image: ghcr.io/percuro/leistma:1.0.0-rc.1
     # build: .   # for development: build the image from this repository instead
     restart: unless-stopped
     # A file that is being read in is finished before the stop
