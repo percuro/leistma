@@ -47,6 +47,14 @@ export const draftOf = (contract: Contract, lang: Language): ContractDraft => ({
 export const isJoint = (draft: ContractDraft, accounts: MoneyAccount[]) =>
   draft.joint ?? accounts.find((account) => account.id === draft.account)?.visibility === 'shared';
 
+/** Something in the second stage of the form was decided differently from what leistma would do by itself. */
+export const differs = (draft: ContractDraft, accounts: MoneyAccount[]) => {
+  const own = !!(draft.category || draft.note);
+  if (draft.every === 0 || draft.direction === 'in') return own;
+  return own || (draft.every > 1 && draft.reserve !== 'account') || isJoint(draft, accounts) !== isJoint({ ...draft, joint: null }, accounts)
+    || !!(draft.termEnds || draft.notice || draft.renews);
+};
+
 /** What the server gets; null when the amount is none. */
 export function valuesOf(draft: ContractDraft): Omit<ContractValues, 'ends_on'> | null {
   const cents = readCents(draft.amount);

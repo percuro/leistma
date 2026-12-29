@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.schemas.money import CategoryKey, CategoryKindLiteral, Cents, Day, Name
 
-EveryLiteral = Literal[1, 2, 3, 6, 12]
+# So many months lie between two payments; 0: planned for one day, and not again
+EveryLiteral = Literal[0, 1, 2, 3, 6, 12]
 ReserveLiteral = Literal["account", "elsewhere", "none"]
 NoticeUnitLiteral = Literal["weeks", "months"]
 SplitLiteral = Literal["income", "equal", "fixed"]

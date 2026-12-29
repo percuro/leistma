@@ -22,12 +22,14 @@ export function LastImports({ accounts, show }: ImportsProps) {
   const f = useT().files;
   const imports = useImports();
   const waiting = queryState([imports], !!imports.data);
-  const files = imports.data ?? [];
+  const all = imports.data ?? [];
+  // What was taken back is history: it stands with all the files, not here
+  const files = all.filter((file) => !file.undone_at);
   return (
     <SettingGroup title={f.last}>
       {waiting ? <li className="panel">{waiting}</li> : files.slice(0, LAST).map((file) => <ImportItem key={file.id} file={file} accounts={accounts} show={show} />)}
       {!waiting && files.length === 0 && <li className="panel"><p>{f.none}</p><p className="sub">{f.noneText}</p></li>}
-      {files.length > LAST && <SettingRow icon={<FileIcon />} title={f.allFiles} value={f.howMany(files.length)} onOpen={() => show('imports')} />}
+      {all.length > Math.min(files.length, LAST) && <SettingRow icon={<FileIcon />} title={f.allFiles} value={f.howMany(all.length)} onOpen={() => show('imports')} />}
     </SettingGroup>
   );
 }

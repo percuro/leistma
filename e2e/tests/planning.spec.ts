@@ -67,7 +67,7 @@ test('regular payments are found; taken over, they say what is free until payday
 
 test('a contract typed in says until when it can be cancelled, and is quiet once it is', async ({ browser, request }) => {
   const { page, request: own, leave } = await person(browser, request, 'Mika');
-  await account(own);
+  await account(own, { balance_cents: 200_000 });
   const name = uniqueName('Fitnessstudio');
   await page.goto('/fixed');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
@@ -75,12 +75,12 @@ test('a contract typed in says until when it can be cancelled, and is quiet once
   await form.getByLabel('Name', { exact: true }).fill(name);
   await form.getByLabel('Betrag in Euro').fill('39,90');
   await form.getByLabel('Nächstes Mal am').fill(day(5));
-  await form.getByText('Laufzeit und Kündigung').click();
+  await form.getByText('Mehr', { exact: true }).click();
   await form.getByLabel('Läuft mindestens bis').fill(day(40));
   await form.getByLabel('Kündigungsfrist').fill('1');
   await form.getByLabel('Danach').selectOption({ label: 'Verlängert sich um 12 Monate' });
   await form.getByRole('button', { name: 'Speichern' }).click();
-  await expect(page.getByText('Vertrag eingetragen')).toBeVisible();
+  await expect(page.getByText('Eingetragen', { exact: true })).toBeVisible();
   await expect(row(page, name)).toContainText('40 €');
 
   await page.goto('/');
@@ -98,6 +98,58 @@ test('a contract typed in says until when it can be cancelled, and is quiet once
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByText('Notgroschen', { exact: true })).toBeVisible();
   await expect(notice).toHaveCount(0);
+  await leave();
+});
+
+test('three steps lead to the number, one at a time', async ({ browser, request }) => {
+  const { page, request: own, leave } = await person(browser, request, 'Toni');
+  await page.goto('/');
+  const steps = page.getByRole('region', { name: /Schritte? bis zu deiner Zahl|dann stimmt die Zahl/ });
+  await expect(steps.getByRole('listitem').filter({ hasText: 'Girokonto anlegen' })).toHaveAttribute('aria-current', 'step');
+  await expect(page.getByText('Notgroschen', { exact: true })).toHaveCount(0);
+  await steps.getByRole('link', { name: 'Konto anlegen' }).click();
+  await sheet(page).getByLabel('Name', { exact: true }).fill(uniqueName('Girokonto'));
+  await sheet(page).getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet(page).getByRole('radio', { name: 'Privat' })).toBeChecked();
+
+  // Without a balance the sheet of the account asks for it at once
+  await page.goto('/');
+  await steps.getByRole('link', { name: 'Stand eintragen' }).click();
+  await sheet(page).getByLabel('Wie viel ist heute drauf?').fill('900');
+  await sheet(page).getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet(page)).toContainText('900,00 €');
+
+  await page.goto('/');
+  await expect(page.getByRole('main')).toContainText('900€');
+  await expect(steps.getByRole('listitem').filter({ hasText: 'Fixkosten und Gehalt' })).toHaveAttribute('aria-current', 'step');
+  await steps.getByRole('button', { name: /^Was sehen die anderen/ }).click();
+  await expect(sheet(page)).toContainText('Privat');
+  await leave();
+});
+
+test('a payment that comes once is taken off what is free, and is over once it is booked', async ({ browser, request }) => {
+  const { page, request: own, leave } = await person(browser, request, 'Noa');
+  const { id } = await account(own, { balance_cents: 200000 });
+  await ok(await own.patch('/api/v1/outlook/settings', { data: { everyday_accounts: [id] } }));
+  await ok(await own.post('/api/v1/contracts', { data: { account_id: id, name: uniqueName('Gehalt'), amount_cents: 250000, every_months: 1, due_on: day(20), is_payday: true } }));
+  const name = uniqueName('Waschmaschine');
+  await page.goto('/fixed');
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
+  await sheet(page).getByLabel('Name', { exact: true }).fill(name);
+  await sheet(page).getByLabel('Betrag in Euro').fill('600');
+  await sheet(page).getByLabel('Wie oft').selectOption({ label: 'nur einmal' });
+  await sheet(page).getByLabel('Am', { exact: true }).fill(day(3));
+  await sheet(page).getByRole('button', { name: 'Speichern' }).click();
+  await expect(section(page, 'Einmal geplant').getByRole('listitem').filter({ hasText: name })).toContainText('−600 €');
+
+  await page.goto('/');
+  await expect(section(page, 'Frei bis zum Gehalt')).toContainText('1.400€');
+  await expect(row(page, name)).toContainText('−600 €');
+  await ok(await own.post('/api/v1/bookings', { data: { account_id: id, booked_on: day(0), amount_cents: -59900, counterparty: name } }));
+  await page.goto('/fixed');
+  await expect(section(page, 'Einmal geplant')).toHaveCount(0);
+  await page.getByText('Beendet (1)').click();
+  await expect(row(page, name)).toContainText('Gebucht am');
   await leave();
 });
 

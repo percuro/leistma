@@ -111,6 +111,11 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 .group .panel .level { display: block; }
 .level .usual { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
 .steps { display: flex; gap: var(--space-1); margin-block: -0.625rem; }
+/* The way to the first number: the next step has its words and its action below its name */
+.step-actions { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0 0 var(--space-2) 2.75rem; }
+.facts.seen-by > div { display: grid; gap: 0; }
+.facts.seen-by dt { color: inherit; font-weight: 500; }
+.facts.seen-by dd { text-align: start; color: var(--muted); }
 .list-start { scroll-margin-top: var(--space-4); }
 .group .panel .level { position: relative; }
 .group .row.wrap { row-gap: var(--space-2); }
@@ -163,8 +168,9 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
   .sum .left { order: -1; grid-row: 1; grid-column: 1; }
   .sum .count { grid-column: 2; display: grid; gap: var(--space-4); }
   .sum .stroke { margin-top: 0; }
-  .tiles.today { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
-  .tiles.today .full { grid-column: auto; }
+  .tiles.today:has(> :nth-child(2)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .tiles.today:has(> :nth-child(3)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .tiles.today:has(> :nth-child(2)) .full { grid-column: auto; }
   .reach .columns { gap: var(--space-5); }
 }
 .trend .cross { fill: none; stroke: var(--border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }

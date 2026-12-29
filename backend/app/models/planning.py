@@ -37,6 +37,7 @@ class Contract(Base):
     payee_key: Mapped[str] = mapped_column(String(80), nullable=False, default="", server_default="")
     # Negative: goes off the account. What is expected follows the payments (services/recurring.py)
     amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    # 0: planned for one day, and not again
     every_months: Mapped[int] = mapped_column(Integer, nullable=False)
     # The next payment, seen from the day on which this was written down
     due_on: Mapped[date] = mapped_column(Date, nullable=False)

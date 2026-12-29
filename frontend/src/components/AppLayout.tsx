@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
 import { ME_KEY, useMe } from '../hooks/useMe';
@@ -21,7 +21,7 @@ import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
 import { ChevronLeftIcon, ListIcon, RepeatIcon, UserIcon } from './Icons';
-import { CoinsIcon, SunsetIcon, WalletIcon } from './MoneyIcons';
+import { CoinsIcon, WalletIcon } from './MoneyIcons';
 import { BrandMark } from './BrandMark';
 
 // Shown once in the life of an instance, before its first account: its own chunk
@@ -183,8 +183,8 @@ function SignedIn({ me }: { me: Me }) {
 }
 
 /**
- * The places of the household's money: today, the bookings, the fixed costs, the
- * wealth and the pension.
+ * The places of the household's money: today, the bookings, the fixed costs and the wealth. The pension is
+ * looked at a few times a year: it is a page below the wealth.
  * At the bottom on a phone (where the thumb is), in the top bar in a wide window.
  */
 function Places() {
@@ -194,18 +194,27 @@ function Places() {
       <Place to="/" icon={<WalletIcon />}>{t.nav.today}</Place>
       <Place to="/bookings" icon={<ListIcon />}>{t.nav.bookings}</Place>
       <Place to="/fixed" icon={<RepeatIcon />}>{t.nav.fixed}</Place>
-      <Place to="/wealth" icon={<CoinsIcon />}>{t.nav.wealth}</Place>
-      <Place to="/pension" icon={<SunsetIcon />}>{t.nav.pension}</Place>
+      <Place to="/wealth" below="/pension" icon={<CoinsIcon />}>{t.nav.wealth}</Place>
     </nav>
   );
 }
 
-function Place({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
+interface PlaceProps {
+  to: string;
+  /** A page that belongs to this place and has an address of its own */
+  below?: string;
+  icon: ReactNode;
+  children: ReactNode;
+}
+
+function Place({ to, below, icon, children }: PlaceProps) {
+  const { pathname } = useLocation();
+  const here = pathname === to || pathname === below;
   return (
-    <NavLink to={to} end={to === '/'} viewTransition>
+    <Link to={to} className={here ? 'active' : undefined} aria-current={here ? 'page' : undefined} viewTransition>
       <span className="nav-icon">{icon}</span>
       <span className="nav-label">{children}</span>
-    </NavLink>
+    </Link>
   );
 }
 

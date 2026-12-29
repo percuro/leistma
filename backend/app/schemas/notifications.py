@@ -11,7 +11,7 @@ class NotifySettings(BaseModel):
     cancel: bool = True
     # An account that runs low before the salary arrives
     low: bool = True
-    # No new file from the bank for a long while
+    # Nothing new from an account for a long while: no file from the bank, no balance typed in
     file: bool = True
 
 

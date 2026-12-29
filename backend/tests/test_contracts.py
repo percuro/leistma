@@ -142,6 +142,66 @@ class ContractTests(MoneySetupMixin, TestCase):
         changed = self.alex.patch(f"/v1/contracts/{contract['id']}", json={"reserve": "none"}).json()
         self.assertEqual(changed["set_aside_cents"], 0)
 
+    def plan(self, name: str = "Waschmaschine", cents: int = -64900, day: str = "2026-12-10", **fields) -> dict:
+        return self.add(name=name, amount_cents=cents, every_months=0, due_on=day, **fields)
+
+    def test_a_payment_planned_for_one_day(self):
+        planned = self.plan(day="2026-11-27", reserve="account", term_ends_on="2027-12-31", is_joint=True)
+        self.assertEqual((planned["state"], planned["next_on"]), ("runs", "2026-11-27"))
+        # It belongs to no month: not to the costs, not to the reserves, not to what is split
+        self.assertEqual((planned["monthly_cents"], planned["set_aside_cents"], planned["term_ends_on"]), (0, 0, None))
+        self.assertEqual(self.read()["monthly_costs_cents"], 0)
+        self.assertEqual(self.alex.get("/v1/split").json()["costs"], [])
+        self.assertEqual(
+            self.alex.post(
+                f"/v1/accounts/{self.giro}/balances", json={"day": "2026-11-24", "amount_cents": 200000}
+            ).status_code,
+            200,
+        )
+        outlook = self.alex.get("/v1/outlook").json()
+        self.assertEqual((outlook["contracts"], outlook["free"]["due_cents"]), (0, -64900))
+        self.assertEqual([(c["contract_id"], c["day"]) for c in outlook["coming"]], [(planned["id"], "2026-11-27")])
+        # Later than the days looked at: it is there, but does not count yet
+        self.alex.patch(f"/v1/contracts/{planned['id']}", json={"due_on": "2026-12-10"})
+        self.assertEqual(self.alex.get("/v1/outlook").json()["free"]["due_cents"], 0)
+
+    def test_what_was_planned_is_paid_to_whomever_the_bank_names(self):
+        self.plan(day="2026-11-27")
+        self.plan("Heizöl Huber", -120000, day="2026-11-26")
+        rent = self.add(name="Miete", amount_cents=-64900, due_on="2026-11-24")
+        self.book(self.giro, date(2026, 11, 24), -64900, "Miete")
+        # Another amount is recognised by its payee only
+        self.book(self.giro, date(2026, 11, 24), -71000, "Möbel Berger")
+        self.book(self.giro, date(2026, 11, 24), -131000, "Heizöl Huber")
+        states = {c["name"]: c["state"] for c in self.read()["contracts"]}
+        self.assertEqual(states, {"Waschmaschine": "runs", "Heizöl Huber": "ended", "Miete": "runs"})
+        paid = self.book(self.giro, date(2026, 11, 24), -64900, "Elektro Meier OG")
+        contracts = {c["name"]: c for c in self.read()["contracts"]}
+        done = contracts["Waschmaschine"]
+        self.assertEqual((done["state"], done["next_on"], done["due_on"]), ("ended", None, "2026-11-27"))
+        self.assertEqual([p["booking_id"] for p in done["payments"]], [paid["id"]])
+        self.assertEqual(len(contracts["Miete"]["payments"]), 1)
+        self.assertEqual(rent["id"], contracts["Miete"]["id"])
+
+    def test_what_was_paid_before_it_was_planned_is_something_else(self):
+        self.book(self.giro, date(2026, 11, 20), -64900, "Elektro Meier OG")
+        self.assertEqual(self.plan(day="2026-11-27")["state"], "runs")
+
+    def test_a_planned_day_that_passed_without_a_payment(self):
+        self.plan(day="2026-11-12")
+        self.assertEqual(self.read()["contracts"][0]["state"], "ended")
+        # A few days late, and the bookings go on: it may still come
+        self.plan("Rad", day="2026-11-20")
+        self.book(self.giro, date(2026, 11, 24), -700, "Bäcker")
+        self.assertEqual({c["name"]: c["state"] for c in self.read()["contracts"]}["Rad"], "runs")
+
+    def test_a_regular_one_becomes_one_of_a_kind_and_back(self):
+        contract = self.add(name="Studio", amount_cents=-2500)
+        once = self.alex.patch(f"/v1/contracts/{contract['id']}", json={"every_months": 0}).json()
+        self.assertEqual((once["every_months"], once["monthly_cents"], once["due_on"]), (0, 0, "2026-12-01"))
+        back = self.alex.patch(f"/v1/contracts/{contract['id']}", json={"every_months": 1}).json()
+        self.assertEqual((back["monthly_cents"], back["state"]), (-2500, "runs"))
+
     def test_what_did_not_come_rests_and_what_was_cancelled_ends(self):
         gym = self.add(name="Studio", amount_cents=-2500, due_on="2026-08-05")
         self.pay("Studio", -2500, 5, last=date(2026, 8, 1))

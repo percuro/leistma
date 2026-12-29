@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronLeftIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { useOpenSheet } from '../hooks/useOpenSheet';
 import { usePension } from '../hooks/usePension';
@@ -30,6 +31,7 @@ export function PensionPage() {
   const pension = shown.data;
   return (
     <>
+      <Link className="back" to="/wealth" viewTransition><ChevronLeftIcon />{t.nav.wealth}</Link>
       <div className="page-head"><h1>{t.nav.pension}</h1></div>
       {people.length > 1 && (
         <div className="chips person-chips" role="group" aria-label={p.person}>

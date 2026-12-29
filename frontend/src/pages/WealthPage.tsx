@@ -1,7 +1,7 @@
-import { EyeIcon } from '../components/MoneyIcons';
+import { EyeIcon, SunsetIcon } from '../components/MoneyIcons';
 import { LockIcon, PlusIcon, UsersIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
-import { SettingGroup } from '../components/SettingRow';
+import { SettingGroup, SettingRow } from '../components/SettingRow';
 import { useFormat } from '../hooks/useFormat';
 import { useAccounts, useWealth } from '../hooks/useMoney';
 import { useOpenSheet } from '../hooks/useOpenSheet';
@@ -58,6 +58,7 @@ export function WealthPage() {
           {archived.length > 0 && <details className="aside"><summary>{w.groups.archived}</summary><ul className="group">{rows(archived)}</ul></details>}
         </>
       ))}
+      {!waiting && <ul className="group"><SettingRow icon={<SunsetIcon />} title={t.nav.pension} value={t.pension.start} to="/pension" /></ul>}
       {!waiting && members.length > 1 && <p className="sub">{w.hiddenOnes}</p>}
       {open === 'new' && <NewAccount onCreated={(created) => show(`account-${created}`)} onClose={close} />}
       {what === 'account' && chosen && <AccountSheet key={chosen.id} account={chosen} owner={ownerOf(chosen)} onEdit={() => show(`edit-${chosen.id}`)} onClose={close} />}

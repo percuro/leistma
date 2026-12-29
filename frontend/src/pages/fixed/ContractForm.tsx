@@ -2,15 +2,17 @@ import { useState, type FormEvent } from 'react';
 import { AmountField } from '../../components/AmountField';
 import { CategorySelect } from '../../components/CategoryChoice';
 import { useFeedback } from '../../components/feedback-context';
+import { MoreFields } from '../../components/MoreFields';
 import { useCategories, useMoneyChange } from '../../hooks/useMoney';
 import { useI18n, useT } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
 import type { Contract, ContractValues, Every, MoneyAccount, NoticeUnit, Reserve } from '../../lib/types';
 import { AccountSelect } from '../bookings/AccountSelect';
 import { DirectionChoice } from '../bookings/DirectionChoice';
-import { changesOf, draftOf, isJoint, valuesOf, type ContractDraft } from './contract-draft';
+import { changesOf, differs, draftOf, isJoint, valuesOf, type ContractDraft } from './contract-draft';
 
-const EVERY: Every[] = [1, 2, 3, 6, 12];
+// What comes once stands last: it is the exception
+const EVERY: Every[] = [1, 2, 3, 6, 12, 0];
 const RESERVES: Reserve[] = ['account', 'elsewhere', 'none'];
 const RENEWS = [0, 1, 3, 6, 12, 24];
 
@@ -22,11 +24,13 @@ interface NewContractProps {
   accounts: MoneyAccount[];
   /** More than one person lives here */
   shared: boolean;
+  /** leistma does not know a payday yet: the first income is taken for it, and the box says so */
+  paydayOpen?: boolean;
   onDone: () => void;
   onCancel: () => void;
 }
 
-export function NewContract({ start, bookingId, accounts, shared, onDone, onCancel }: NewContractProps) {
+export function NewContract({ start, bookingId, accounts, shared, paydayOpen, onDone, onCancel }: NewContractProps) {
   const f = useT().fixed;
   const { toast } = useFeedback();
   const [draft, setDraft] = useState(start);
@@ -34,7 +38,7 @@ export function NewContract({ start, bookingId, accounts, shared, onDone, onCanc
     toast(f.added);
     onDone();
   });
-  return <Form draft={draft} onChange={setDraft} accounts={accounts} shared={shared} busy={add.isPending} error={add.error} onSave={() => add.mutate(valuesOf(draft) ?? {})} onCancel={onCancel} />;
+  return <Form draft={draft} onChange={setDraft} accounts={accounts} shared={shared} paydayOpen={paydayOpen} busy={add.isPending} error={add.error} onSave={() => add.mutate(valuesOf(draft) ?? {})} onCancel={onCancel} />;
 }
 
 interface EditContractProps extends Pick<NewContractProps, 'accounts' | 'shared' | 'onDone'> {
@@ -60,6 +64,7 @@ interface FormProps {
   onChange: (draft: ContractDraft) => void;
   accounts: MoneyAccount[];
   shared: boolean;
+  paydayOpen?: boolean;
   /** The amount comes from the payments */
   follows?: boolean;
   busy: boolean;
@@ -68,7 +73,7 @@ interface FormProps {
   onCancel: () => void;
 }
 
-function Form({ draft, onChange, accounts, shared, follows, busy, error, onSave, onCancel }: FormProps) {
+function Form({ draft, onChange, accounts, shared, paydayOpen, follows, busy, error, onSave, onCancel }: FormProps) {
   const t = useT();
   const { fixed: f, money: m } = t;
   const { categories } = useCategories();
@@ -78,15 +83,23 @@ function Form({ draft, onChange, accounts, shared, follows, busy, error, onSave,
     if (valuesOf(draft)) onSave();
   };
   const incoming = draft.direction === 'in';
+  const once = draft.every === 0;
+  const costs = !incoming && !once;
   const renews = RENEWS.includes(draft.renews) ? RENEWS : [...RENEWS, draft.renews].sort((a, b) => a - b);
   // The server takes a salary for payday by itself; the box shows what will be
   const payday = draft.payday ?? (draft.category === 'salary' && categories.all.length > 0);
+  const holds = [
+    draft.category ? categories.nameOf(draft.category) : f.holds.category,
+    costs && draft.every > 1 && f.holds.reserve[draft.reserve],
+    costs && shared && (isJoint(draft, accounts) ? f.holds.joint : f.holds.own),
+    costs && (draft.termEnds || draft.notice ? f.holds.term : f.holds.noTerm),
+  ].filter(Boolean).join(' · ');
   return (
     <form className="form" onSubmit={submit}>
-      <DirectionChoice value={draft.direction} onChange={(direction) => set({ direction })} />
+      <DirectionChoice value={draft.direction} onChange={(direction) => set({ direction, payday: paydayOpen ? direction === 'in' || null : draft.payday })} />
       <label className="field">
         <span>{t.common.name}</span>
-        <input value={draft.name} maxLength={80} placeholder={f.nameHint} required onChange={(event) => set({ name: event.target.value })} />
+        <input value={draft.name} maxLength={80} placeholder={once ? f.onceNameHint : f.nameHint} required onChange={(event) => set({ name: event.target.value })} />
       </label>
       <AmountField label={m.amount} value={draft.amount} onChange={(amount) => set({ amount })} hint={follows ? f.followsPayments : undefined} required />
       <div className="grid-2">
@@ -97,36 +110,37 @@ function Form({ draft, onChange, accounts, shared, follows, busy, error, onSave,
           </select>
         </label>
         <label className="field">
-          <span>{f.dueField}</span>
+          <span>{once ? f.onceField : f.dueField}</span>
           <input type="date" value={draft.due} required onChange={(event) => set({ due: event.target.value })} />
         </label>
       </div>
+      {once && <p className="hint m-0">{f.onceHint}</p>}
       <AccountSelect accounts={accounts} value={draft.account} onChange={(account) => set({ account })} />
-      <CategorySelect label={f.category} value={draft.category} onChange={(category) => set({ category })} first={t.bookings.automatic} />
-      {incoming && (
+      {incoming && !once && (
         <label className="check">
           <input type="checkbox" checked={payday} onChange={(event) => set({ payday: event.target.checked })} />
           <span>{f.paydayField}<span className="hint">{f.paydayHint}</span></span>
         </label>
       )}
-      {!incoming && draft.every > 1 && (
-        <label className="field">
-          <span>{f.reserveField}</span>
-          <select value={draft.reserve} onChange={(event) => set({ reserve: event.target.value as Reserve })}>
-            {RESERVES.map((reserve) => <option key={reserve} value={reserve}>{f.reserveOptions[reserve]}</option>)}
-          </select>
-        </label>
-      )}
-      {!incoming && shared && (
-        <label className="check">
-          <input type="checkbox" checked={isJoint(draft, accounts)} onChange={(event) => set({ joint: event.target.checked })} />
-          <span>{f.jointField}<span className="hint">{f.jointHint}</span></span>
-        </label>
-      )}
-      {!incoming && (
-        <details open={!!(draft.termEnds || draft.notice || draft.renews) || undefined}>
-          <summary>{f.term}</summary>
-          <div className="form">
+      <MoreFields title={t.common.more} holds={holds} open={differs(draft, accounts)}>
+        <CategorySelect label={f.category} value={draft.category} onChange={(category) => set({ category })} first={t.bookings.automatic} />
+        {costs && draft.every > 1 && (
+          <label className="field">
+            <span>{f.reserveField}</span>
+            <select value={draft.reserve} onChange={(event) => set({ reserve: event.target.value as Reserve })}>
+              {RESERVES.map((reserve) => <option key={reserve} value={reserve}>{f.reserveOptions[reserve]}</option>)}
+            </select>
+          </label>
+        )}
+        {costs && shared && (
+          <label className="check">
+            <input type="checkbox" checked={isJoint(draft, accounts)} onChange={(event) => set({ joint: event.target.checked })} />
+            <span>{f.jointField}<span className="hint">{f.jointHint}</span></span>
+          </label>
+        )}
+        {costs && (
+          <fieldset className="form plain">
+            <legend>{f.term}</legend>
             <p className="hint m-0">{f.termHint}</p>
             <label className="field">
               <span>{f.termField}</span>
@@ -150,13 +164,13 @@ function Form({ draft, onChange, accounts, shared, follows, busy, error, onSave,
                 {renews.map((months) => <option key={months} value={months}>{f.renews(months)}</option>)}
               </select>
             </label>
-          </div>
-        </details>
-      )}
-      <label className="field">
-        <span>{t.common.note}</span>
-        <input value={draft.note} maxLength={500} onChange={(event) => set({ note: event.target.value })} />
-      </label>
+          </fieldset>
+        )}
+        <label className="field">
+          <span>{t.common.note}</span>
+          <input value={draft.note} maxLength={500} onChange={(event) => set({ note: event.target.value })} />
+        </label>
+      </MoreFields>
       {error && <p className="error m-0" role="alert">{errorText(error)}</p>}
       <div className="button-row">
         <button type="submit" className="button primary" disabled={busy}>{t.common.save}</button>

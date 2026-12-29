@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { AmountField } from '../../components/AmountField';
 import { useFeedback } from '../../components/feedback-context';
 import { Sheet } from '../../components/Sheet';
@@ -8,7 +9,7 @@ import { useI18n, useT } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
 import { readCents, writeCents } from '../../lib/money';
 import { isWorthSaying } from '../../lib/rounding';
-import type { MoneyAccount, Outlook, OutlookSettings } from '../../lib/types';
+import type { MoneyAccount, Outlook, OutlookSettings, Visibility } from '../../lib/types';
 import { AccountChecks } from './AccountChecks';
 import { freeLines } from './free-lines';
 
@@ -112,6 +113,22 @@ export function EmergencySheet({ outlook, accounts, onClose }: SheetProps) {
         {save.isError && <p className="error m-0" role="alert">{errorText(save.error)}</p>}
         <button type="submit" className="button primary" disabled={save.isPending}>{t.common.save}</button>
       </form>
+    </Sheet>
+  );
+}
+
+const VISIBILITIES: Visibility[] = ['private', 'balance', 'shared'];
+
+/** For somebody new in a household: what the others get to see, before the first account is there. */
+export function SeenSheet({ onClose }: { onClose: () => void }) {
+  const { today: d, wealth: w } = useT();
+  return (
+    <Sheet name={d.seen} title={d.seenShort} text={d.seenText} onClose={onClose}>
+      <dl className="facts seen-by">
+        {VISIBILITIES.map((visibility) => <div key={visibility}><dt>{w.whoOptions[visibility][0]}</dt><dd>{w.whoOptions[visibility][1]}</dd></div>)}
+      </dl>
+      <p className="sub">{d.seenSplit}</p>
+      <Link className="button" to="/fixed?open=split" viewTransition>{d.seenSplitAction}</Link>
     </Sheet>
   );
 }

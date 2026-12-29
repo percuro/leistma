@@ -21,7 +21,7 @@ from app.services.categories import EXPENSE, INCOME, RETURNS, SALARY, TRANSFER, 
 from app.services.importing.payee import shop
 from app.services.importing.values import tidy
 from app.services.ledger import Ledger
-from app.services.recurring import GRACE, Payment, Plan, Track, find, follow
+from app.services.recurring import GRACE, ONCE, Payment, Plan, Track, find, follow, follow_once
 from app.services.sorting import contract_category
 
 # A yearly payment is found once it was made twice; the second may be a year old itself
@@ -112,11 +112,18 @@ class Followed:
         return self.track.cents
 
     @property
+    def is_once(self) -> bool:
+        """Planned for one day: it is due and then over, and belongs to no month."""
+        return self.contract.every_months == ONCE
+
+    @property
     def monthly_cents(self) -> int:
-        return round(self.cents / self.contract.every_months)
+        return 0 if self.is_once else round(self.cents / self.contract.every_months)
 
     @property
     def ended(self) -> bool:
+        if self.track.is_over(self.reach.known, late=self.reach.late):
+            return True
         return self.contract.ends_on is not None and self.contract.ends_on < self.today
 
     @property
@@ -131,11 +138,13 @@ class Followed:
     @property
     def is_payday(self) -> bool:
         chosen = self.contract.is_payday
-        return self.cents > 0 and (chosen if chosen is not None else self.category == SALARY)
+        return self.cents > 0 and not self.is_once and (chosen if chosen is not None else self.category == SALARY)
 
     @property
     def is_joint(self) -> bool:
         chosen = self.contract.is_joint
+        if self.is_once:
+            return False
         return chosen if chosen is not None else self.contract.account.visibility == SHARED
 
     @property
@@ -163,7 +172,7 @@ class Followed:
 
     def set_aside(self) -> int:
         """What should be there by now for a cost that comes less than once a month."""
-        if self.contract.every_months == 1 or self.cents > 0 or self.next() is None:
+        if self.contract.every_months in (ONCE, 1) or self.cents > 0 or self.next() is None:
             return 0
         return self.track.set_aside(self.reach.known, self.today, late=self.reach.late)
 
@@ -203,12 +212,14 @@ class ContractBook:
                 self._rest[(row.account_id, row.payee_key, row.amount_cents > 0)].append(row)
         self.followed: list[Followed] = []
         self._contract_payments: set[int] = set()
-        for contract in contracts:
+        # What was planned once takes what is left: a payment of a regular contract is not it
+        for contract in sorted(contracts, key=lambda contract: contract.every_months == ONCE):
             followed = self._follow(contract, contracts)
             # One that was refused only keeps its payments from being suggested again
             if contract.dismissed_at is None:
                 self.followed.append(followed)
                 self._contract_payments.update(payment.id for payment in followed.track.payments)
+        self.followed.sort(key=lambda followed: followed.contract.id)
         self.suggestions = self._suggest()
 
     def _reaches(self, ledger: Ledger) -> dict[int, Reach]:
@@ -255,15 +266,17 @@ class ContractBook:
             other.amount_cents
             for other in contracts
             if other is not contract
+            and other.every_months != ONCE
             and (other.account_id, other.payee_key) == (contract.account_id, contract.payee_key)
             and (other.amount_cents > 0) == incoming
         ]
         plan = Plan(contract.amount_cents, contract.every_months, contract.due_on)
-        track = follow(plan, [Payment(row.id, row.booked_on, row.amount_cents) for row in rows], others, early=incoming)
-        paid = {payment.id for payment in track.payments}
-        latest = [row for row in rows if row.id in paid]
-        if paid:
-            rows[:] = [row for row in rows if row.id not in paid]
+        if plan.once:
+            track, latest = self._follow_once(contract, plan, {row.id for row in rows})
+        else:
+            payments = [Payment(row.id, row.booked_on, row.amount_cents) for row in rows]
+            track = follow(plan, payments, others, early=incoming)
+            latest = self._take(rows, {payment.id for payment in track.payments})
         category = contract.category or (latest[-1].category if latest else contract_category(contract.name, incoming))
         kind = self.kind(category, contract.amount_cents)
         # Money from an account of one's own arrives when the standing order leaves there
@@ -277,6 +290,32 @@ class ContractBook:
             reach=self.reach[contract.account_id],
             today=self.today,
         )
+
+    @staticmethod
+    def _take(rows: list[_Row], paid: set[int]) -> list[_Row]:
+        """A payment belongs to one contract only."""
+        taken = [row for row in rows if row.id in paid]
+        if taken:
+            rows[:] = [row for row in rows if row.id not in paid]
+        return taken
+
+    def _follow_once(self, contract: Contract, plan: Plan, same_payee: set[int]) -> tuple[Track, list[_Row]]:
+        """Among all payments since it was planned: something paid before cannot be it."""
+        incoming, planned_on = contract.amount_cents > 0, contract.created_at.date()
+        lists = [
+            rows
+            for (account_id, _, way), rows in self._rest.items()
+            if account_id == contract.account_id and way == incoming
+        ]
+        payments = [
+            Payment(row.id, row.booked_on, row.amount_cents)
+            for rows in lists
+            for row in rows
+            if row.booked_on >= planned_on
+        ]
+        track = follow_once(plan, payments, same_payee, early=incoming)
+        paid = {payment.id for payment in track.payments}
+        return track, [row for rows in lists for row in self._take(rows, paid)]
 
     def kind(self, category: str | None, cents: int) -> str:
         """How it counts; without a category the direction decides."""

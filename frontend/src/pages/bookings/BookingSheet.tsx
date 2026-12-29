@@ -47,7 +47,7 @@ export function BookingSheet({ booking, accounts, shared, onChange, onClose }: B
       direction: booking.amount_cents < 0 ? 'out' as const : 'in' as const, amount: writeCents(Math.abs(booking.amount_cents), lang), name: payeeOf(booking, '').slice(0, 80),
     };
     return (
-      <Sheet name={payee} title={t.fixed.newTitle} text={b.regularText} onClose={onClose}>
+      <Sheet name={payee} title={t.fixed.fromBooking} text={b.regularText} onClose={onClose}>
         <NewContract start={start} bookingId={booking.id} accounts={accounts} shared={shared} onDone={back} onCancel={back} />
       </Sheet>
     );

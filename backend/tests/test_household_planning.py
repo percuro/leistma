@@ -147,8 +147,19 @@ class ReminderTests(PlanningSetupMixin, TestCase):
         self.book(self.giro, date(2026, 9, 1), -1000)
         self.assertEqual(self.due(), [])
 
+    def test_a_balance_that_was_typed_in_grows_old(self):
+        self.balance(self.giro, 50000, date(2026, 11, 10))
+        self.balance(self.account(name="Geldbörse", kind="cash"), 5000, date(2026, 10, 1))
+        self.assertEqual(self.due(), [])
+        self.assertEqual(self.due(today=date(2026, 11, 25)), [("file", "balance:2026-11-10")])
+        self.assertEqual(self.found[0].url, f"/wealth?open=account-{self.giro}")
+        self.assertEqual(self.found[0].texts["de"][1], "Der letzte ist vom 10. November.")
+        # Somebody else's account is not mine to look after
+        self.assertEqual(self.due("sam", date(2026, 11, 25)), [])
+
     def test_every_kind_fits_its_column(self):
         self.assertLessEqual(len(f"cancel30:{TODAY}"), 20)
+        self.assertLessEqual(len(f"balance:{TODAY}"), 20)
 
 
 class LeavingTests(PlanningSetupMixin, TestCase):

@@ -21,7 +21,7 @@ import { SuggestionsSheet } from './fixed/SuggestionsSheet';
 /** The dearest first, by the month: what weighs most is worth a look first. */
 const byWeight = (a: Contract, b: Contract) => Math.abs(b.monthly_cents) - Math.abs(a.monthly_cents);
 
-/** Everything that comes regularly: what it costs in a month, who carries it, and what wants a decision. */
+/** Everything that comes regularly or is planned: what it costs in a month, who carries it, and what wants a decision. */
 export function FixedPage() {
   const t = useT();
   const f = t.fixed;
@@ -45,7 +45,7 @@ export function FixedPage() {
       <div className="page-head">
         <div>
           <h1>{t.nav.fixed}</h1>
-          {contracts.data && all.length > 0 && <p className="subtle">{summary(contracts.data)}</p>}
+          {contracts.data && all.some((contract) => contract.every_months > 0) && <p className="subtle">{summary(contracts.data)}</p>}
         </div>
         {!waiting && writable.length > 0 && <button type="button" className={nothing ? 'button primary' : 'button'} onClick={() => show('new')}><PlusIcon />{f.add}</button>}
       </div>
@@ -63,8 +63,8 @@ export function FixedPage() {
         </>
       )}
       {open === 'new' && writable.length > 0 && (
-        <Sheet name={f.newName} title={f.newTitle} onClose={close}>
-          <NewContract start={newDraft(first(writable).id, today)} accounts={writable} shared={shared} onDone={close} onCancel={close} />
+        <Sheet name={f.newName} title={f.newTitle} fields onClose={close}>
+          <NewContract start={newDraft(first(writable).id, today)} accounts={writable} shared={shared} paydayOpen={!all.some((contract) => contract.is_payday)} onDone={close} onCancel={close} />
         </Sheet>
       )}
       {open === 'suggestions' && !waiting && <SuggestionsSheet suggestions={suggestions} contracts={all} accounts={accounts.data!.accounts} onClose={close} />}
@@ -86,7 +86,8 @@ function Overview({ contracts, onOpen, children }: { contracts: Contract[]; onOp
   const format = useFormat();
   const current = contracts.filter((contract) => contract.state !== 'ended').sort(byWeight);
   const ended = contracts.filter((contract) => contract.state === 'ended');
-  const of = (...kinds: Contract['kind'][]) => current.filter((contract) => kinds.includes(contract.kind));
+  const of = (...kinds: Contract['kind'][]) => current.filter((contract) => contract.every_months > 0 && kinds.includes(contract.kind));
+  const planned = current.filter((contract) => contract.every_months === 0).sort((a, b) => a.due_on.localeCompare(b.due_on));
   const notices = contracts.flatMap(({ id, name, notice, ends_on: ends, paid_after_end: paid }) => {
     if (paid) return [{ id, text: f.paidNotice(name, format.dayMonth(paid.day)) }];
     return notice?.soon && !ends ? [{ id, text: f.cancelNotice(name, format.dayMonth(notice.by), notice.otherwise && format.longDate(notice.otherwise)) }] : [];
@@ -100,6 +101,7 @@ function Overview({ contracts, onOpen, children }: { contracts: Contract[]; onOp
           <Reserves contracts={contracts} onOpen={onOpen} />
           <ContractGroup title={f.income} contracts={of('income')} onOpen={onOpen} />
           <ContractGroup title={f.transfers} contracts={of('transfer')} onOpen={onOpen} />
+          <ContractGroup title={f.planned} contracts={planned} onOpen={onOpen} />
         </div>
         <div>
           <ContractGroup title={f.contracts} contracts={of('expense')} onOpen={onOpen} />

@@ -14,6 +14,10 @@ leistma looks for payments to the same payee that come every month, every two, t
 - **A payment that does not come** is still expected for seven days. After two that stayed away (one, for yearly ones) the contract rests; the next payment wakes it up.
 - **The amount follows the payments.** A new price after a time with the same one is mentioned for sixty days.
 
+## Payments planned once
+
+A back payment, a holiday, a refund: *Fixed costs → Add* with "only once" and the day. It is subtracted from what is free as soon as it is due before payday, and it counts neither in the month's fixed costs nor in what the household shares. The booking that belongs to it is found by its payee, from fourteen days before the day until thirty-one after it, or by the exact amount within fourteen days. Then the plan is over; without a booking it is over a week after its day, until a late one arrives.
+
 ## Notice periods
 
 With the end of the term, the notice period and what happens afterwards, leistma works out the last day on which you can cancel. *Today* names it sixty days ahead, notifications come thirty and seven days before it. Enter a contract as cancelled and leistma says if it is still charged.
@@ -31,7 +35,7 @@ leistma knows what you typed in, not the contract itself. Consumer contracts in 
 | Set aside for yearly costs | the part of a yearly premium that has to be there by now, if it is kept on the account |
 | Buffer | what you never want to touch |
 
-Payday is the next expected payment of a contract marked as such, within 62 days. Without one, leistma counts to the end of the month. Groceries are **not** subtracted: what is free is what you live on until then.
+Payday is the next expected payment of a contract marked as such, within 62 days. Without one, leistma counts to the end of the month. Groceries are **not** subtracted: what is free is what you live on until then. The card says so, with the day of the balance it is worked out from; a balance older than fourteen days gets a line of its own with the way to a new one.
 
 *Usual spending* is what went out without a contract: the middle one of the last three stretches of thirty days, so a single large purchase does not change it. The curve uses it for the coming five weeks.
 

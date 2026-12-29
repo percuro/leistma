@@ -14,6 +14,8 @@ from statistics import median_low
 from app.services.bank_days import LAST_OF_MONTH, add_months, bank_day, day_of_month, months_between
 
 INTERVALS = (1, 2, 3, 6, 12)
+# Instead of an interval: planned for one day, and then never again
+ONCE = 0
 # So many days after the expected one a payment may still come
 GRACE = timedelta(days=7)
 # How far a payment of the chain may be from its day; bank holidays alone make up to four days
@@ -24,6 +26,8 @@ _AT_LEAST = {1: 3, 2: 3, 3: 3, 6: 2, 12: 2}
 _AT_LEAST_VARYING = 4
 _ALIKE = 0.3
 _FEW_CENTS = 300
+# What was planned once is paid within so many days of its day; to its own payee also later
+_ONCE_APART, _ONCE_LATE = 14, 31
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +43,10 @@ class Plan:
     every: int
     # The next payment, seen from the day on which this was written down
     due_on: date
+
+    @property
+    def once(self) -> bool:
+        return self.every == ONCE
 
     def due(self, step: int) -> date:
         return add_months(self.due_on, step * self.every, day_of_month(self.due_on))
@@ -115,6 +123,10 @@ class Track:
 
     def _open(self) -> Iterator[tuple[int, date]]:
         """Steps without a payment, later than the last one that was made."""
+        if self.plan.once:
+            if not self.paid:
+                yield 0, self._booked(self.plan.due_on)
+            return
         shift = self._shift()
         step = max(max(self.paid, default=-1) + 1, 0)
         while True:
@@ -140,7 +152,7 @@ class Track:
     def _ahead(self, known: date, late: bool) -> Iterator[tuple[int, date]]:
         """Steps still to come. One that is a few days late is among them, unless it cannot be: there is
         no payment to go by, or (`late` False) the balance is newer than the bookings and contains it."""
-        grace = GRACE if self.paid and late else timedelta()
+        grace = GRACE if (self.paid or self.plan.once) and late else timedelta()
         return ((step, day) for step, day in self._open() if day + grace > known)
 
     def coming(
@@ -158,7 +170,13 @@ class Track:
 
     def next_due(self, known: date, *, late: bool = True) -> date:
         """The day agreed for the next payment; it is booked on the next bank day (see `coming`)."""
+        if self.plan.once:
+            return self.plan.due_on
         return self.plan.due(next(self._ahead(known, late))[0])
+
+    def is_over(self, known: date, *, late: bool = True) -> bool:
+        """Planned once, and paid or past."""
+        return self.plan.once and next(self._ahead(known, late), None) is None
 
     def next(self, known: date, ends_on: date | None = None, *, late: bool = True) -> date | None:
         far = add_months(known, 2 * self.plan.every + 1)
@@ -232,6 +250,20 @@ def follow(plan: Plan, payments: Sequence[Payment], others: Sequence[int] = (), 
                 cents = found.cents
             step += direction
     return track
+
+
+def follow_once(plan: Plan, payments: Iterable[Payment], same_payee: Collection[int], *, early: bool = False) -> Track:
+    """The payment that was planned for one day. Nobody knows its payee beforehand, so the amount says which it was.
+
+    `payments`: all in the same direction; `same_payee`: the ids of those to the payee the plan names."""
+    ranks = {}
+    for payment in payments:
+        off, days = abs(payment.cents - plan.cents), (payment.day - plan.due_on).days
+        named = payment.id in same_payee and _alike(payment.cents, plan.cents)
+        # Somebody else's name on the bill: then the amount must be the same, to one percent
+        if -_ONCE_APART <= days <= (_ONCE_LATE if named else _ONCE_APART) and (named or off * 100 <= abs(plan.cents)):
+            ranks[(not named, off, abs(days), payment.id)] = payment
+    return Track(plan, {0: ranks[min(ranks)]} if ranks else {}, early)
 
 
 @dataclass(frozen=True)

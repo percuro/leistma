@@ -410,7 +410,8 @@ export interface Overview {
 
 // ---------- Contracts and looking ahead ----------
 
-export type Every = 1 | 2 | 3 | 6 | 12;
+/** In months; 0: once, on the day it is planned for */
+export type Every = 0 | 1 | 2 | 3 | 6 | 12;
 export type Reserve = 'account' | 'elsewhere' | 'none';
 export type NoticeUnit = 'weeks' | 'months';
 

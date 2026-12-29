@@ -93,6 +93,10 @@ class Outlook:
         pairs = [(account, self._standings[account.id]) for account in self.everyday]
         return [(account, standing) for account, standing in pairs if standing is not None]
 
+    @property
+    def counted(self) -> list[MoneyAccount]:
+        return [account for account, _ in self._known]
+
     @cached_property
     def _contracts(self) -> list[Followed]:
         """Contracts that change what is on the everyday accounts together."""
@@ -212,7 +216,7 @@ class Outlook:
     @property
     def has_fixed_costs(self) -> bool:
         """Without any contract a month looks cheaper than it is: the rent is missing."""
-        return any(followed.runs and followed.kind == EXPENSE for followed in self._contracts)
+        return any(f.runs and f.kind == EXPENSE and not f.is_once for f in self._contracts)
 
     def emergency(self) -> EmergencyRead:
         standings = [(account.id, self._standings[account.id]) for account in self.emergency_accounts]
@@ -323,7 +327,7 @@ class Outlook:
             ],
             emergency=self.emergency(),
             notices=self.notices(),
-            contracts=len(self.book.followed),
+            contracts=sum(not followed.is_once for followed in self.book.followed),
             suggestions=len(self.book.suggestions),
             settings=self.read_settings(),
         )

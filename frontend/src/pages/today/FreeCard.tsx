@@ -7,7 +7,7 @@ import { freeLines } from './free-lines';
 export function FreeCard({ outlook, onOpen }: { outlook: Outlook & { free: NonNullable<Outlook['free']> }; onOpen: () => void }) {
   const { today: d } = useT();
   const format = useFormat();
-  const { free, until_payday: payday, days, until } = outlook;
+  const { free, until_payday: payday, days, until, known_on: known } = outlook;
   const missing = free.free_cents < 0;
   const word = missing ? d.missing(payday) : d.free(payday);
   const left = d.until(days, format.dayMonth(until));
@@ -21,6 +21,7 @@ export function FreeCard({ outlook, onOpen }: { outlook: Outlook & { free: NonNu
         <p className="word">{word}</p>
         <p className="fig"><b>{format.number(Math.abs(Math.round(free.free_cents / 100)))}</b><small>€</small></p>
         <p className="sub">{missing || days === 1 ? `${left}.` : `${left}, ${d.perDay(format.euros(free.per_day_cents))}.`}</p>
+        <p className="sub">{missing ? d.shopping : d.living}{known && ` ${d.balanceOf(format.dayMonth(known))}`}</p>
         {outlook.contracts === 0 && <p className="sub">{d.noContracts}</p>}
       </div>
       <button type="button" className="cover" onClick={onOpen} aria-label={d.freeOpens} />

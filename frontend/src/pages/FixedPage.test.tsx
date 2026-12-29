@@ -48,6 +48,20 @@ describe('FixedPage', () => {
     expect(text(page({ contracts: { contracts: [SALARY] } }))).not.toContain('Noch keine Verträge');
   });
 
+  it('keeps a payment that comes once apart from what comes every month', () => {
+    const washer = { ...CONTRACT, id: 10, name: 'Waschmaschine', amount_cents: -60000, monthly_cents: 0, every_months: 0 as const, due_on: '2027-01-15', next_on: '2027-01-15', term_ends_on: null, notice_count: null, notice: null, is_joint: false, payments: [] };
+    const all = [INSURANCE, CONTRACT, SALARY];
+    const shown = text(page({ contracts: { contracts: [...all, washer] } }));
+    expect(shown).toContain('80 € im Monat');
+    expect(shown).toMatch(/Einmal geplant Waschmaschine Am 15\. Januar −600 €/);
+    const late = { ...washer, due_on: '2026-12-10' };
+    expect(text(page({ contracts: { contracts: [...all, late] } }))).toMatch(/Waschmaschine Erwartet am 10\. Dezember, noch nicht gebucht/);
+    const paid = { ...washer, due_on: '2026-12-10', next_on: null, state: 'ended' as const, payments: [{ booking_id: 30, day: '2026-12-11', amount_cents: -59900 }] };
+    expect(text(page({ contracts: { contracts: [...all, paid] } }))).toMatch(/Beendet \(1\) Waschmaschine Gebucht am 11\. Dezember/);
+    expect(text(page({ contracts: { contracts: [...all, { ...paid, payments: [] }] } }))).toContain('Geplant für den 10. Dezember, keine Buchung gefunden');
+    expect(text(page({ contracts: { contracts: [washer] } }))).not.toContain('im Monat');
+  });
+
   it('leads to the first account, without which there are no contracts', () => {
     expect(page({ contracts: { contracts: [] }, accounts: [] })).toContain('href="/wealth?open=new"');
     expect(page({ contracts: { contracts: [] } })).not.toContain('href="/wealth?open=new"');

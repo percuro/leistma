@@ -116,7 +116,8 @@ function NewBalance({ account }: { account: MoneyAccount }) {
   const { today } = useSession();
   const { toast } = useFeedback();
   const start = { text: '', minus: (account.standing?.amount_cents ?? 0) < 0 };
-  const [open, setOpen] = useState(false);
+  // Without any balance this is why the account was opened
+  const [open, setOpen] = useState(!account.standing);
   const [day, setDay] = useState(today);
   const [standing, setStanding] = useState<StandingInput>(start);
   const add = useMoneyChange(

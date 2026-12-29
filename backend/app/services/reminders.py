@@ -11,7 +11,7 @@ from typing import Literal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models.money import FileImport
+from app.models.money import KIND_CASH, FileImport
 from app.models.user import User
 from app.schemas.planning import AheadNotice
 from app.services.outlook_service import Outlook
@@ -50,7 +50,7 @@ def _day(day: date, language: str, today: date) -> str:
 
 def due(db: Session, user: User, today: date) -> list[Reminder]:
     outlook = Outlook(db, user, today)
-    return [*_to_cancel(outlook, today), *_running_low(outlook, today), *_old_files(outlook, user, today)]
+    return [*_to_cancel(outlook, today), *_running_low(outlook, today), *_old_news(outlook, user, today)]
 
 
 def _to_cancel(outlook: Outlook, today: date) -> Iterator[Reminder]:
@@ -104,8 +104,8 @@ def _running_low(outlook: Outlook, today: date) -> Iterator[Reminder]:
     )
 
 
-def _old_files(outlook: Outlook, user: User, today: date) -> Iterator[Reminder]:
-    """Only accounts of the person that were kept up with files before."""
+def _old_news(outlook: Outlook, user: User, today: date) -> Iterator[Reminder]:
+    """Accounts of the person: the bookings of those that were kept up with files, the balance of the others."""
     mine = [account.id for account in outlook.everyday if account.owner_id == user.id]
     read = dict(
         outlook.db.execute(
@@ -131,4 +131,22 @@ def _old_files(outlook: Outlook, user: User, today: date) -> Iterator[Reminder]:
                 "en": ("Time for a new file", f"The bookings go up to {_day(oldest, 'en', today)}."),
             },
             "/bookings",
+        )
+    typed_in = {
+        account.id: outlook.book.reach[account.id].known
+        for account in outlook.counted
+        if account.id in mine and account.id not in read and account.kind != KIND_CASH
+    }
+    old = {account_id: known for account_id, known in typed_in.items() if known < today - _OLD}
+    if old:
+        oldest = min(old.values())
+        yield Reminder(
+            "file",
+            f"balance:{oldest}",
+            0,
+            {
+                "de": ("Zeit für einen neuen Stand", f"Der letzte ist vom {_day(oldest, 'de', today)}."),
+                "en": ("Time for a new balance", f"The last one is from {_day(oldest, 'en', today)}."),
+            },
+            f"/wealth?open=account-{min(old)}" if len(old) == 1 else "/wealth",
         )

@@ -1,6 +1,6 @@
 """Contracts of the accounts whose bookings a person reads: writing them down, taking over what was found."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi import status
 from sqlalchemy import func, select
@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.models.money import MoneyAccount
-from app.models.planning import Contract
+from app.models.planning import NOWHERE, Contract
 from app.models.user import User
 from app.schemas.planning import (
     ContractCreate,
@@ -27,7 +27,7 @@ from app.services.contract_book import ContractBook, Followed, Suggested, notice
 from app.services.importing.payee import payee_key
 from app.services.ledger import Ledger
 from app.services.money_access import MoneyAccess, reads_bookings
-from app.services.recurring import Payment
+from app.services.recurring import ONCE, Payment
 
 MAX_CONTRACTS = 200
 # So long before the last day to cancel it is worth a line
@@ -148,11 +148,17 @@ class ContractService:
             raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "amount_zero", "The amount must not be zero")
         if contract.category is not None:
             categories.ensure_known(self.db, contract.category)
+        if contract.every_months == ONCE:
+            # One payment has no term, is no payday, and nothing is put aside for it month by month
+            contract.reserve = NOWHERE
+            contract.is_payday = contract.term_ends_on = contract.ends_on = None
 
     def create(self, data: ContractCreate) -> ContractRead:
         self._account(data.account_id)
         values = data.model_dump(exclude={"booking_id"})
-        contract = Contract(**values, payee_key=payee_key(data.name, ""))
+        # On the calendar of the household: what was paid on an earlier day cannot be a payment planned today
+        written_down = datetime.combine(self.today, utcnow().time())
+        contract = Contract(**values, payee_key=payee_key(data.name, ""), created_at=written_down)
         if data.booking_id is not None:
             booking = self.access.get_booking(data.booking_id)
             if booking.account_id == data.account_id and booking.payee_key:

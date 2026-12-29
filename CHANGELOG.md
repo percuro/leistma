@@ -5,6 +5,11 @@
 - **One invitation for all apps:** an admin of the instance who connects vorzimma can let it give others an account here. Whoever gets an invitation in vorzimma then comes to a single page here: it says what vorzimma may do, makes the account and connects, in one go. Before, that was a link of its own, an account and connecting, one after the other. See [docs/api.md](docs/api.md#inviting-somebody-from-there).
 - **An invitation with an account that is there:** opened with the login provider, a link for a new account no longer says that this login already belongs to an account; it logs in with that account, and the link can still be used by somebody else.
 - After logging in with the provider, the page that was asked for opens, not always the start page.
+- **Three steps to the first number:** *Today* starts with an account, its balance and the fixed costs, one after the other, and says what the others in the household can see.
+- **Today is calmer:** what has nothing to say is a line or missing. The card says that shopping is not subtracted yet and of which day the balance is; after two weeks it asks for a new one, and the reminder for old files now also comes for a balance that was typed in.
+- **Payments planned once:** a back payment, a holiday or a refund counts in what is free until payday and is over once it is booked.
+- **A contract in two stages:** name, amount, how often and when; the rest is below *More*.
+- Four places instead of five: *Old age* is now below *Wealth*, under the same address. Files that were taken back are only in the list of all files.
 - **The same words in all apps of the household,** and one way to share a link, as a QR code too.
 - A long press on the app's icon adds a booking or reads in a bank statement (Android and desktop).
 - **What stays until 2.0** is written down in [docs/api.md](docs/api.md#stability): what a key can read, how a start page connects, the settings, the data.

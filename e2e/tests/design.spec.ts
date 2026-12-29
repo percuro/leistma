@@ -68,7 +68,7 @@ test('the window title follows the page, the navigation follows the width', asyn
   const bar = (await places.boundingBox())!;
   expect(bar.y).toBeGreaterThan(844 / 2);
   expect(bar.y + bar.height).toBeGreaterThan(800);
-  await expect(places.getByRole('link')).toHaveText(['Heute', 'Buchungen', 'Fixkosten', 'Vermögen', 'Vorsorge']);
+  await expect(places.getByRole('link')).toHaveText(['Heute', 'Buchungen', 'Fixkosten', 'Vermögen']);
   await expect(places.getByRole('link', { name: 'Heute' })).toHaveAttribute('aria-current', 'page');
   // Light or dark by choice, on this device: also after a reload
   const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);

@@ -1,6 +1,6 @@
 # How leistma works out old age
 
-The page *Old age* answers one question: how much can you spend each month from the day you stop working until you are 95, after tax and insurance, in today's money? German law applies. The answer is a range, not a promise: once with a low return and small pension increases, once with higher ones.
+The page *Old age*, below *Wealth*, answers one question: how much can you spend each month from the day you stop working until you are 95, after tax and insurance, in today's money? German law applies. The answer is a range, not a promise: once with a low return and small pension increases, once with higher ones.
 
 It is an estimate for one person, made from what that person typed in. It is not tax or pension advice.
 

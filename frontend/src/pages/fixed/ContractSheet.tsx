@@ -32,7 +32,8 @@ export function ContractSheet({ contract, accounts, shared, onClose }: ContractS
     );
   }
   const amount = format.amount(Math.abs(contract.amount_cents));
-  const title = contract.every_months === 1 ? f.monthly(amount) : f.everyOnly(amount, f.every[contract.every_months]);
+  const title = contract.every_months === 0 ? f.onceTitle(amount, format.dayMonth(contract.due_on))
+    : contract.every_months === 1 ? f.monthly(amount) : f.everyOnly(amount, f.every[contract.every_months]);
   return (
     <Sheet name={contract.name} title={mode === 'cancel' ? f.cancelledTitle : title} text={nameOf(accounts, contract.account_id)} onClose={onClose}>
       {mode === 'cancel' ? <CancelForm contract={contract} onDone={back} /> : (
@@ -66,13 +67,14 @@ function Facts({ contract, shared }: { contract: Contract; shared: boolean }) {
   const format = useFormat();
   const { categories } = useCategories();
   const { notice, ends_on: ends } = contract;
+  const once = contract.every_months === 0;
   const lines = [
-    [f.nextPayment, contract.next_on ? format.longDate(contract.next_on) : f.noNext],
+    !once && [f.nextPayment, contract.next_on ? format.longDate(contract.next_on) : f.noNext],
     [f.category, categories.nameOf(contract.category)],
     contract.every_months > 1 && [f.amount, f.monthly(format.amount(Math.abs(contract.monthly_cents)))],
     contract.set_aside_cents > 0 && [f.setAside, format.amount(contract.set_aside_cents)],
     contract.is_payday && [f.payday, f.yes],
-    shared && contract.amount_cents < 0 && [f.joint, contract.is_joint ? f.yes : f.no],
+    shared && !once && contract.amount_cents < 0 && [f.joint, contract.is_joint ? f.yes : f.no],
     ends && [f.runsUntil, format.longDate(ends)],
     !ends && notice && [f.cancelBy, format.longDate(notice.by)],
     !ends && notice?.otherwise && [f.thenUntil, format.longDate(notice.otherwise)],
@@ -83,13 +85,14 @@ function Facts({ contract, shared }: { contract: Contract; shared: boolean }) {
 
 const A_YEAR = 12;
 
-function Payments({ contract: { payments } }: { contract: Contract }) {
+function Payments({ contract: { payments, every_months: every, state } }: { contract: Contract }) {
   const { fixed: f } = useT();
   const format = useFormat();
+  const none = every > 0 ? f.noPayments : state === 'ended' ? f.onceOver : f.onceOpen;
   return (
     <section className="aside">
-      <h3>{f.lastPayments}</h3>
-      {payments.length === 0 ? <p className="sub">{f.noPayments}</p> : (
+      <h3>{every > 0 ? f.lastPayments : f.payment}</h3>
+      {payments.length === 0 ? <p className="sub">{none}</p> : (
         <dl className="facts">{payments.slice(0, A_YEAR).map((payment) => <div key={payment.booking_id}><dt>{format.longDate(payment.day)}</dt><dd>{format.amount(payment.amount_cents)}</dd></div>)}</dl>
       )}
     </section>
@@ -122,7 +125,7 @@ function Actions({ contract, onClose, onEdit, onCancelled }: ActionsProps) {
       <div className="button-row">
         <button type="button" className="button" onClick={onEdit}>{f.edit}</button>
         {contract.ends_on ? <button type="button" className="button" disabled={goesOn.isPending} onClick={() => goesOn.mutate()}>{f.notCancelled}</button> : (
-          contract.amount_cents < 0 && <button type="button" className="button" onClick={onCancelled}>{f.cancelled}</button>
+          contract.amount_cents < 0 && contract.every_months > 0 && <button type="button" className="button" onClick={onCancelled}>{f.cancelled}</button>
         )}
         <button type="button" className="button danger" disabled={remove.isPending} onClick={() => void ask()}>{f.remove}</button>
       </div>
