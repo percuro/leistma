@@ -33,7 +33,7 @@ Automated tests find only part of all problems; see the known limits below.
 ## Known limits
 
 - The interface is in German and English only.
-- Not yet checked by hand with screen readers (VoiceOver on iPhone and macOS, NVDA on Windows); that happens before 1.0, starting with *Today* and the profile.
+- No check by hand with a screen reader is on record yet (VoiceOver on iPhone and macOS, NVDA on Windows); reports from their users are welcome.
 - The amount of a single day of the curve can only be read off with a finger or a mouse; the lowest one and everything that is due stand there as text.
 - Push notifications come from the operating system; how they read out depends on it.
 
