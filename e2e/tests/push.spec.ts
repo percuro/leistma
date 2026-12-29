@@ -27,7 +27,7 @@ test('a test message reaches the device that asked for it', async ({ browser, re
   if (await toggle.isVisible()) await expect(toggle).toBeChecked();
   await bea.page.getByRole('button', { name: 'Test senden' }).click();
   await expect.poll(() => pushesTo(device.endpoint).length, { timeout: 10_000 }).toBe(1);
-  expect(pushesTo(device.endpoint)[0].title).toBe('Benachrichtigungen funktionieren');
+  expect(pushesTo(device.endpoint)[0].title).toBe('Mitteilungen funktionieren');
 
   // Which reminders, and when: for every device of the account
   const reminders = bea.page.getByRole('group', { name: 'Welche Erinnerungen' });
